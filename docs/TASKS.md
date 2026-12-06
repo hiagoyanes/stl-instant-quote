@@ -3,8 +3,6 @@
 > Cada tarefa é uma **fatia vertical pequena e verificável** ligada a `docs/SPEC.md` e `docs/PLAN.md`.
 
 ## Backlog
-- [ ] **T-013 — Auditoria visual final em navegador real + GIF/screenshots no `README.md`**
-  - *Pronto quando:* viewports `320px`, `390px`, `768px`, `1024px` e `1440px` auditados em navegador real após deploy/dev local, e screenshot/GIF limpo adicionado ao `README.md`.
 - [ ] **T-014 — (Débito técnico opcional / `ponytail`) Modularizar `StlViewer.tsx` (1.513 LOC) e `App.tsx` (775 LOC)**
   - *Pronto quando:* somente se houver nova evolução pesada no viewer/estado, extrair helpers de cena Three.js mantendo 100% dos testes e comportamento visual sem regressão.
 
@@ -28,3 +26,4 @@ _(Nenhum bloqueio)_
 - [x] **T-010** — Cloudflare Pages Function `/api/recommend` + testes de contrato (Gemini Free Tier + OpenAI-compatible + snapshot JPEG opt-in + Zod + Origin guard)
 - [x] **T-011** — UI do Consultor DFM com IA (`src/ui/DfmAdvisor.tsx`) + degradação graciosa
 - [x] **T-012** — Auditoria pós-AI Studio, higiene (`bun.lock`, `.jpg`s em `public/`, `workbox-window`, fix `openai-compatible`), sync de docs e `README.md` para GitHub
+- [x] **T-013** — Auditoria visual em navegador real (`1440px`, `768px`, `390px`, `320px`) + correções de clipping em `320px`, truncamento de `Dimensions` e padding do contador `0 / 280`

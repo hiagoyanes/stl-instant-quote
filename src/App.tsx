@@ -465,9 +465,9 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 h-14 sm:h-[58px]">
           {/* Brand + static offline badge when disconnected */}
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <BrandLogoMark />
-            <h1 className="text-sm sm:text-base font-bold tracking-tight text-[#0F172A] whitespace-nowrap">
+            <h1 className="text-xs sm:text-base font-bold tracking-tight text-[#0F172A] truncate">
               {messages.appName}
             </h1>
             <OfflineIndicator isOffline={isOffline} messages={messages} />

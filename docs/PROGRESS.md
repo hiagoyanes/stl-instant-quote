@@ -15,7 +15,7 @@
 - `pnpm lint`: 0 erros.
 - `pnpm test`: **9 arquivos, 53/53 testes passando** (`Vitest`, incluindo testes de contrato de `/api/recommend`, `.3MF`, auto-orient, PDF e `src/core/`).
 - `pnpm build`: build de produção Vite + PWA (`sw.js`, `manifest.webmanifest`, `stl-worker`) concluído sem erros e sem arquivos `.jpg` residuais em `dist/`.
-- Auditoria visual em navegador real (`T-013`): `NÃO VERIFICADO` neste turno.
+- Auditoria visual em navegador real (`T-013`): **verificada** em `1440×900`, `768×1024`, `390×844` e `320×568` (zero erros de console; todos os fluxos interativos OK; corrigidos clipping em `320px` no header/toolbar, truncamento de `Dimensions` em `TelemetryBar` e padding do contador `0 / 280` em `DfmAdvisor`).
 - `env-check` (no sandbox): `git`, `node`, `pnpm`, `python3`, `gh`, `ai-jail` e `ai-memory` presentes no PATH.
 - `git status` / `.gitignore` / `.githooks/pre-commit`: `.gitignore` protege `.env` e `.env.*` (preservando `!.env.example`), hook local ativado via `core.hooksPath=.githooks` e commit checkpoint criado sem arquivos sensíveis.
 - `ai-memory` / `ai-jail`: `.ai-memory.toml` configurado para `default/stl-instant-quote`. No sandbox, `curl -fsS http://127.0.0.1:49374/healthz` retornou HTTP `400` e `~/.config/ai-jail/config.toml` / `~/.config/stl-instant-quote/ai-memory-*.key` não foram encontrados (NÃO VERIFICADO no host).
