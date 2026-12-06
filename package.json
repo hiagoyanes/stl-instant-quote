@@ -14,10 +14,12 @@
     "samples:generate": "node scripts/generate-samples.mjs"
   },
   "dependencies": {
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.176.0",
+    "vite-plugin-pwa": "^2.0.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
