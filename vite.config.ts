@@ -43,7 +43,7 @@ function recommendDevProxyPlugin(env: RecommendEnv): Plugin {
             return;
           }
 
-          const host = req.headers.host || 'localhost:3000';
+          const host = req.headers.host || 'localhost:5173';
           const url = `http://${host}/api/recommend`;
           const headers = new Headers();
           for (const [key, value] of Object.entries(req.headers)) {
@@ -192,8 +192,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     server: {
-      port: 3000,
-      host: '0.0.0.0',
+      port: 5173,
     },
   };
 });

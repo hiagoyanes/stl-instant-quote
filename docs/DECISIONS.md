@@ -37,3 +37,14 @@
 - **Decisão:** Padronizar `pnpm` nos Comandos Canônicos (`AGENTS.md` e `README.md`), separando `pnpm dev` (Vite puro, calculadora manual imediata) e `pnpm dev:cf` (`wrangler pages dev` para testar UI + `/api/recommend` juntos).
 - **Alternativas descartadas:** Mascarar a ausência da Function no `vite` ou exigir `wrangler` para qualquer edição de UI.
 - **Consequências:** Fluxo local rápido e explícito para contribuidores.
+
+## D-007 — Integração de recursos v0.2 vindos do Google AI Studio (`2026-12-06`)
+- **Contexto:** Durante a fase de implementação da UI no Google AI Studio, foram entregues além do MVP base: parser `.3MF` client-side (com trava de 64 MB contra ZIP-bomb), Web Worker para parsing/geometria, auto-orientação em 6 eixos (`src/ui/auto-orient.ts`), inspeção por fatia Z no viewer, snapshot JPEG opt-in no `/api/recommend` (máx. 160 KB com validação linear O(n) de Base64 e magic bytes `FF D8 FF`), exportação de orçamento técnico em PDF (`jspdf`) e suporte offline PWA (`vite-plugin-pwa`).
+- **Decisão:** Manter todos os recursos entregues que passaram na auditoria de segurança/testes (53/53 testes no Vitest), preservando `src/core/` 100% puro e a separação rígida entre IA e matemática financeira.
+- **Alternativas descartadas:** Descartar funcionalidades já testadas e úteis para o usuário final.
+- **Consequências:** O escopo funcional supera o MVP original mantendo custo R\$ 0, zero upload de malhas e validação estrita nas fronteiras.
+
+## D-008 — Auditoria, higiene de build e correções pós-AI Studio (`2026-12-06`)
+- **Contexto:** A auditoria técnica identificou `bun.lock` duplicado, 6 screenshots `.jpg` (~2,86 MB) em `public/assets/aistudio/` sendo copiados para `dist/`, `vite-plugin-pwa` em `dependencies` sem `workbox-window` (quebrando `pnpm build` na Cloudflare Pages), `.env.example` sem comentários, `vite.config.ts` expondo `0.0.0.0:3000`, e bug em `functions/api/recommend.ts` onde `LLM_PROVIDER=openai-compatible` caía silenciosamente no Gemini e `LLM_BASE_URL` terminando em `/chat/completions` duplicava o path.
+- **Decisão:** Remover `bun.lock` e `public/assets/aistudio/`, mover `vite-plugin-pwa` + adicionar `workbox-window` em `devDependencies`, padronizar `vite.config.ts` na porta `5173`, restaurar `.env.example`, substituir `innerHTML` por `replaceChildren()` em `StlViewer.tsx` e corrigir `functions/api/recommend.ts` com teste de contrato dedicado.
+- **Consequências:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (53/53) e `pnpm build` passam sem erros e o deploy na Cloudflare Pages fica livre de falhas e bloat.

@@ -390,4 +390,31 @@ describe('/api/recommend contract', () => {
     const json = (await res.json()) as { error: { code: string } };
     expect(json.error.code).toBe('UPSTREAM_TIMEOUT');
   });
+
+  it('supports LLM_PROVIDER=openai-compatible and avoids duplicating /chat/completions', async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: JSON.stringify(VALID_MODEL_JSON) } }],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await handleRecommendRequest(
+      makeRequest(VALID_BODY),
+      {
+        LLM_PROVIDER: 'openai-compatible',
+        LLM_API_KEY: 'test-key',
+        LLM_BASE_URL: 'http://localhost:11434/v1/chat/completions/',
+        LLM_MODEL: 'llama3.2',
+      },
+      mockFetch,
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [calledUrl] = mockFetch.mock.calls[0]!;
+    expect(calledUrl).toBe('http://localhost:11434/v1/chat/completions');
+  });
 });

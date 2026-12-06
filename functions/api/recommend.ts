@@ -356,7 +356,9 @@ async function callOpenAiCompatibleProvider(
   fetchImpl: typeof fetch,
 ): Promise<{ status: number; text?: string }> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  const endpoint = `${cleanBase}/chat/completions`;
+  const endpoint = cleanBase.endsWith('/chat/completions')
+    ? cleanBase
+    : `${cleanBase}/chat/completions`;
 
   const userContent = payload.snapshot
     ? [
@@ -490,7 +492,7 @@ export async function handleRecommendRequest(
 
   try {
     const upstream =
-      provider === 'openai'
+      provider === 'openai' || provider === 'openai-compatible'
         ? await callOpenAiCompatibleProvider(
             payload,
             apiKey,

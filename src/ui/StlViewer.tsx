@@ -439,7 +439,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.touchAction = isCoarsePointer ? 'pan-y' : 'none';
-    container.innerHTML = '';
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -772,7 +772,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
       buildPlate.dispose();
       envTarget.dispose();
       renderer.dispose();
-      container.innerHTML = '';
+      container.replaceChildren();
       handlesRef.current = null;
     };
     // Only initialize WebGL scene once on mount
