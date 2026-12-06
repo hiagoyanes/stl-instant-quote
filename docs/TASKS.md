@@ -5,6 +5,8 @@
 ## Backlog
 - [ ] **T-013 — Auditoria visual final em navegador real + GIF/screenshots no `README.md`**
   - *Pronto quando:* viewports `320px`, `390px`, `768px`, `1024px` e `1440px` auditados em navegador real após deploy/dev local, e screenshot/GIF limpo adicionado ao `README.md`.
+- [ ] **T-014 — (Débito técnico opcional / `ponytail`) Modularizar `StlViewer.tsx` (1.513 LOC) e `App.tsx` (775 LOC)**
+  - *Pronto quando:* somente se houver nova evolução pesada no viewer/estado, extrair helpers de cena Three.js mantendo 100% dos testes e comportamento visual sem regressão.
 
 ## Em Progresso
 _(Nenhuma tarefa em andamento)_

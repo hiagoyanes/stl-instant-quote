@@ -1,6 +1,6 @@
 # PLAN — Arquitetura & Plano Técnico (`STL Instant Quote`)
 
-> **Status:** Pronto para aprovação humana (Gates G2/G3)
+> **Status:** Aprovado e sincronizado com o código entregue (`D-007`, `D-008`)
 
 ## 1. Enquadramento & Riscos
 - **Perfil de Risco:** `P2`
@@ -38,8 +38,9 @@ flowchart LR
 | `src/core/schemas.ts` | Schemas Zod: `PricingConfig`, `RecommendRequest`, `RecommendResponse`, `GeometryTelemetry` | `zod` |
 | `src/core/pricing.config.json` | Catálogo fechado (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`), taxas, densidades e moeda padrão (`USD`) | JSON estático |
 | `src/i18n/messages.ts` | Dicionário estático `EN / PT-BR` | Zero |
-| `src/ui/*` | Viewer 3D (`Three.js` + `OrbitControls`, rotação `-90°` X para Y-up), painel de orçamento, gaveta de calibração, modal de fórmulas, Consultor DFM | `react`, `three`, `src/core/` |
-| `functions/api/recommend.ts` | Validação `Origin`/Zod, prompt DFM estrito, `fetch` nativo (Gemini + OpenAI-compatible), validação Zod da saída | `zod` (ou validação compartilhada) |
+| `src/ui/*` | Viewer 3D (`StlViewer.tsx`: Three.js, Z-up→Y-up, Overhangs >45°, Z-Slice), `.3MF` parser (`threemf-parser.ts`, limite 64 MB), Web Worker (`stl-worker.ts`), Auto-Orient 6 eixos (`auto-orient.ts`), Quote/Calibration/PDF (`quote-pdf.ts`), PWA (`PwaControls.tsx`), Consultor DFM (`DfmAdvisor.tsx`) | `react`, `three`, `jspdf`, `src/core/` |
+| `functions/api/recommend.ts` | Validação `Origin`/Zod, payload text (`4 KB`) ou snapshot JPEG opt-in (`160 KB`, validação linear O(n) + magic bytes), prompt DFM estrito, `fetch` nativo (Gemini + OpenAI-compatible), validação Zod da saída | `zod` |
+| `public/_headers` & `.github/workflows/ci.yml` | Headers de segurança HTTP (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`) na Cloudflare Pages e CI reproduzível (`typecheck`, `lint`, `test`, `build`) | Cloudflare Pages / GitHub Actions |
 | `scripts/generate-samples.mjs` | Gera os 3 `.STL` CC0 leves (`< 60 KB`) em `public/samples/` | Node built-ins |
 
 ### Single Source of Truth de Estado (`eng-03 D3.08`)

@@ -689,9 +689,9 @@ export function App() {
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </button>
             <a
-              href="https://github.com/stl-instant-quote/stl-instant-quote"
+              href="https://github.com/hiagoyanes/stl-instant-quote"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-[#0F172A] hover:underline"
             >
               <span>{messages.footer.github}</span>
@@ -700,7 +700,7 @@ export function App() {
             <a
               href="https://opensource.org/licenses/MIT"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-[#0F172A] hover:underline"
             >
               <span>{messages.footer.mitLicense}</span>

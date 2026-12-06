@@ -1,6 +1,6 @@
 # SPEC — STL Instant Quote
 
-> **Status:** Pronto para aprovação humana (Gate G1)
+> **Status:** Aprovado e sincronizado com o código entregue (v0.1 + recursos v0.2 via `D-007`)
 
 ## 1. Por quê — Problema, Atores & Pressure-Test
 - **Resumo em 1 frase:** Motor open-source (MIT) de análise geométrica 3D (`.STL`), orçamento paramétrico instantâneo no navegador e consultor DFM de materiais com IA consciente da geometria — zero login, zero upload de arquivo para servidor e custo fixo R\$ 0.
@@ -21,19 +21,18 @@
 ## 2. O quê — MVP Vertical & Anti-Escopo
 ### MVP (Walking Skeleton — fatia ponta a ponta)
 1. **Zero-Friction First Load:** Ao abrir a URL, um modelo `.STL` CC0 próprio (`overhang-arch.stl`, `< 60 KB`) carrega automaticamente no visualizador 3D interativo (`Three.js`), exibindo dimensões (`X × Y × Z` em mm), volume (cm³), área superficial (cm²), % de overhangs >45°, área de contato na mesa (cm²) e o orçamento discriminado.
-2. **Upload Client-Side + 3 Peças CC0 Embutidas:** O usuário pode arrastar seu próprio `.STL` (binário ou ASCII até 15 MB, 100% na memória do navegador) ou alternar entre 3 peças CC0 próprias de perfis contrastantes (`overhang-arch.stl` — overhangs; `structural-hook.stl` — carga/cisalhamento; `slender-wrench.stl` — esbeltez/empenamento).
-3. **Inspeção Visual + Cálculo Determinístico (`src/core/`):** Toggle **"Mapa de Overhangs (>45°)"** pintando faces críticas no 3D; seletores de material, preenchimento (%), altura de camada e quantidade recalculam peso, tempo e custos em tempo real a partir de `pricing.config.json`. Inclui gaveta discreta **"Calibrar custos"** (salva em `localStorage` com botão para baixar o `pricing.config.json` customizado) e modal/popover **"Como calculamos"** explicando as fórmulas.
-4. **Consultor DFM com IA Consciente da Geometria:** O usuário descreve o uso da peça em até 280 caracteres ou clica em 1 de 3 chips prontos (*"Suporte no painel do carro sob sol"*, *"Peça mecânica sob carga"*, *"Item decorativo interno"*). O front-end envia para `/api/recommend` apenas o texto curto + telemetria geométrica JSON + idioma (`en`/`pt`). A IA retorna JSON estruturado validado via Zod (`material`, `infillPercent`, `layerHeightMm`, `printOrientationTip`, `dfmWarnings[]`, `rationale`) com botão **"Aplicar recomendação"**.
-5. **Saída Acionável:** Breakdown transparente de custos + alertas DFM + botões **"Copiar resumo do orçamento"** (formatado para WhatsApp/e-mail) e **"Exportar JSON"**.
+2. **Upload Client-Side (`.STL` e `.3MF`) + 3 Peças CC0 Embutidas:** O usuário pode arrastar seu próprio `.STL` (binário ou ASCII) ou `.3MF` (com trava de 64 MB contra ZIP-bomb) até 15 MB — processado 100% na memória do navegador via Web Worker — ou alternar entre 3 peças CC0 próprias de perfis contrastantes (`overhang-arch.stl`, `structural-hook.stl`, `slender-wrench.stl`).
+3. **Inspeção Visual + Cálculo Determinístico (`src/core/`):** Toggle **"Mapa de Overhangs (>45°)"**, inspeção por **fatia Z** e **auto-orientação em 6 eixos**; seletores de material, preenchimento (%), altura de camada e quantidade recalculam peso, tempo e custos em tempo real a partir de `pricing.config.json`. Inclui gaveta discreta **"Calibrar custos"** (salva em `localStorage` com botão para baixar o `pricing.config.json` customizado) e modal **"Como calculamos"**.
+4. **Consultor DFM com IA Consciente da Geometria:** O usuário descreve o uso da peça em até 280 caracteres ou clica em 1 de 3 chips prontos, com opção opt-in de anexar snapshot JPEG do viewport (`<= 160 KB`). O front-end envia para `/api/recommend` apenas o texto curto + telemetria geométrica JSON + idioma (`en`/`pt`) (+ snapshot opcional). A IA retorna JSON estruturado validado via Zod (`material`, `infillPercent`, `layerHeightMm`, `printOrientationTip`, `dfmWarnings[]`, `rationale`) com botão **"Aplicar recomendação"**.
+5. **Saída Acionável & PWA Offline:** Breakdown transparente de custos + alertas DFM + botões **"Copiar resumo do orçamento"**, **"Exportar JSON"**, **"Exportar PDF"** (`jspdf`) e suporte offline via PWA.
 
 ### Anti-Escopo Explícito (NÃO entra nesta versão)
 - Login, contas de usuário, autenticação, banco de dados ou coleta de PII.
 - BYOK no front-end (campo para o usuário colar chave de API).
 - Monetização, checkout, Pix, Stripe, painel admin web, multi-tenancy ou integração com API do WhatsApp.
 - Fatiamento real em servidor (CuraEngine/PrusaSlicer CLI), geração de G-code, FEA ou reparo automático de malha.
-- Formatos `.3MF`, `.STEP`, `.IGES`, `.OBJ` (roadmap v0.2).
+- Formatos `.STEP`, `.IGES`, `.OBJ`.
 - Chat livre multi-turno com a IA (proibido — IA é estritamente single-shot estruturado).
-- Web Workers complexos, auto-orientação 3D completa e Vision LLM por screenshot (roadmap v0.2).
 
 ## 3. Regras de Negócio, Glossário & Exceções
 - **Glossário do domínio:**
