@@ -24,11 +24,11 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
       aria-label="Geometry telemetry"
       className="rounded-[8px] border border-[#E2E8F0] bg-white px-4 py-3.5"
     >
-      {/* Desktop 5-column telemetry strip */}
-      <dl className="hidden lg:grid lg:grid-cols-5 gap-3">
-        <div className="min-w-0">
+      {/* Desktop 6-column telemetry strip (Dimensions spans 2 cols to avoid truncation) */}
+      <dl className="hidden lg:grid lg:grid-cols-6 gap-3">
+        <div className="min-w-0 lg:col-span-2">
           <dt className="text-xs text-[#475569]">{messages.telemetry.dimensions}</dt>
-          <dd className="mt-1 truncate text-sm font-semibold text-[#0F172A] font-mono-num">
+          <dd className="mt-1 text-sm font-semibold text-[#0F172A] font-mono-num">
             {dimsText}
           </dd>
         </div>
@@ -60,7 +60,7 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
       <dl className="grid grid-cols-3 gap-x-3 gap-y-3 lg:hidden">
         <div className="min-w-0">
           <dt className="text-[11px] text-[#475569]">{messages.telemetry.dimensionsShort}</dt>
-          <dd className="mt-0.5 truncate text-xs sm:text-sm font-semibold text-[#0F172A] font-mono-num">
+          <dd className="mt-0.5 text-[11px] sm:text-sm font-semibold text-[#0F172A] font-mono-num">
             {dimsCompact}
           </dd>
         </div>

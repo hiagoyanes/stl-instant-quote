@@ -1066,7 +1066,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
         )}
 
         {/* Top controls bar (ONLY Overhang Map and Reset View to protect V2.2 visual breathing room) */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -1101,10 +1101,11 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
           <button
             type="button"
             onClick={handleResetView}
-            className="pointer-events-auto inline-flex lg:hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={messages.viewer.resetView}
+            className="pointer-events-auto inline-flex lg:hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
-            <span>{messages.viewer.resetView}</span>
+            <span className="hidden min-[380px]:inline">{messages.viewer.resetView}</span>
           </button>
 
           {/* Desktop subtle sample / local STL or 3MF tag */}

@@ -307,7 +307,7 @@ export function DfmAdvisor({
             onChange={(e) => setUseCase(e.target.value)}
             placeholder={messages.advisor.inputPlaceholder}
             aria-label={messages.advisor.inputAriaLabel}
-            className="h-[44px] lg:h-[38px] w-full rounded-[6px] border border-[#E2E8F0] bg-white pl-3 pr-16 text-xs text-[#0F172A] placeholder:text-[#64748B] disabled:bg-[#F8FAFC]"
+            className="h-[44px] lg:h-[38px] w-full rounded-[6px] border border-[#E2E8F0] bg-white pl-3 pr-20 text-xs text-[#0F172A] placeholder:text-[#64748B] disabled:bg-[#F8FAFC]"
           />
           <span
             className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#475569] font-mono-num"
