@@ -1,0 +1,53 @@
+# Secrets & Environment (NUNCA commitar segredos)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*secret*
+!*.example
+!docs/**
+secrets/
+
+# Temporary / Scratch / Local Databases
+.tmp/
+tmp/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Dependencies & Build Outputs
+node_modules/
+.pnpm-store/
+dist/
+build/
+out/
+.next/
+.nuxt/
+.svelte-kit/
+.astro/
+.wrangler/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo

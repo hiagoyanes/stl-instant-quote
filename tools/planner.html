@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDD Planner — Planejador de Projetos</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f0eee6;
+      --border: #dfdcd1;
+      --border-strong: #c8c4b5;
+      --ink: #18181b;
+      --ink-muted: #52525b;
+      --ink-soft: #71717a;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    header.topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .save-pill {
+      font-size: 12px;
+      color: var(--ok);
+      background: var(--ok-soft);
+      border: 1px solid #bbf7d0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    aside.sidebar {
+      position: sticky;
+      top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 180ms ease;
+    }
+
+    nav.steps {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 10px;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .step-btn:hover { background: var(--surface-alt); color: var(--ink); }
+    .step-btn.active {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .step-num {
+      flex: 0 0 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-btn.active .step-num {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .step-btn.filled .step-num {
+      background: var(--ok);
+      color: #fff;
+    }
+
+    .step-meta small {
+      display: block;
+      font-weight: 400;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-top: 1px;
+    }
+
+    main.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      min-height: 540px;
+    }
+
+    .stage { display: none; }
+    .stage.active { display: block; }
+
+    .stage-header {
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .stage-header h2 {
+      margin: 4px 0 6px;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+
+    .stage-header p {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    label.lbl {
+      display: block;
+      font-weight: 600;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .hint {
+      display: block;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .check-card {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+
+    .check-card input { margin-top: 3px; accent-color: var(--accent); }
+
+    .callout {
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: #78350f;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .stage-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    button.btn {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 9px 16px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    button.btn:hover { background: var(--surface-alt); }
+    button.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.btn.primary:hover { background: var(--accent-hover); }
+    button.btn.danger { color: #b91c1c; border-color: #fecaca; }
+    button.btn.danger:hover { background: #fef2f2; }
+
+    pre.output {
+      background: #141519;
+      color: #e4e4e7;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 440px;
+      white-space: pre-wrap;
+      margin: 10px 0 18px;
+    }
+
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #18181b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 840px) {
+      .app { grid-template-columns: 1fr; }
+      aside.sidebar { position: static; }
+      .field-row { grid-template-columns: 1fr; }
+      main.panel { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>SDD Planner — Planejamento Estruturado</h1>
+        <p>Rascunhe fora do agente (zero tokens) e gere o prompt pronto para a skill <code>sdd-planner</code>.</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="save-pill" id="saveStatus">Rascunho salvo localmente</span>
+        <button class="btn danger" type="button" id="btnReset">Novo rascunho</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="Etapas do planejamento">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Preenchimento</span>
+          <strong id="progressText">0%</strong>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <nav class="steps" id="stepNav">
+        <button type="button" class="step-btn active" data-step="1">
+          <span class="step-num">1</span>
+          <span class="step-meta">Por quê<small>Problema, atores e pressure-test</small></span>
+        </button>
+        <button type="button" class="step-btn" data-step="2">
+          <span class="step-num">2</span>
+          <span class="step-meta">O quê<small>MVP vertical e anti-escopo</small></span>
+        </button>
+        <button type="button" class="step-btn" data-step="3">
+          <span class="step-num">3</span>
+          <span class="step-meta">Regras &amp; Riscos<small>Negócio, P0–P3 e SEO/Comercial</small></span>
+        </button>
+        <button type="button" class="step-btn" data-step="4">
+          <span class="step-num">4</span>
+          <span class="step-meta">Como<small>Stack, dados e integrações</small></span>
+        </button>
+        <button type="button" class="step-btn" data-step="5">
+          <span class="step-num">5</span>
+          <span class="step-meta">Visual, Figma &amp; Logo<small>UI, Figma Premium e Nano Banana</small></span>
+        </button>
+        <button type="button" class="step-btn" data-step="6">
+          <span class="step-num">6</span>
+          <span class="step-meta">Gerar Prompt<small>Exportar para sdd-planner</small></span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="panel">
+      <!-- ETAPA 1 -->
+      <section class="stage active" data-stage="1">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 1 de 6 · Discovery &amp; Pressure-Test</div>
+          <h2>Por quê este projeto existe?</h2>
+          <p>Defina a dor real, quem usa e teste se existe um caminho 10× mais simples (<code>eng-01</code> + <code>ponytail</code>).</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="projectName">Nome do projeto</label>
+            <input type="text" id="projectName" placeholder="Ex.: Harpia 3D, Raid Lab, Controle Financeiro" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="oneLiner">Resumo em 1 frase</label>
+            <input type="text" id="oneLiner" placeholder="Ex.: Cotador instantâneo de impressão 3D FDM com retirada local" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="problem">Qual dor real o usuário tem hoje? (JTBD)</label>
+          <span class="hint">Descreva o cenário atual, o atrito concreto e o resultado desejado.</span>
+          <textarea id="problem" placeholder="Quando [situação], o usuário quer [ação] para conseguir [resultado], mas hoje sofre com [atrito]."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="actors">Atores (quem usa e quem opera)</label>
+            <textarea id="actors" placeholder="Primário: cliente final&#10;Operador/Admin: fundador&#10;Externos: gateway de pagamento"></textarea>
+          </div>
+          <div class="field">
+            <label class="lbl" for="factsVsHypotheses">Fatos observados vs. Hipóteses</label>
+            <textarea id="factsVsHypotheses" placeholder="Fato: ...&#10;Hipótese a validar: ..."></textarea>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="simplerVersion">Versão 10× mais simples (Build vs. Buy)</label>
+            <textarea id="simplerVersion" placeholder="Por que construir? O que entrega 80% do valor hoje sem over-engineering?"></textarea>
+          </div>
+          <div class="field">
+            <label class="lbl" for="killCriteria">Critério de parada / pivô (opcional)</label>
+            <textarea id="killCriteria" placeholder="Ex.: se após 20 entrevistas ninguém pagar ou usar o fluxo principal, pivotar."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 2 -->
+      <section class="stage" data-stage="2">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 2 de 6 · Escopo &amp; Corte</div>
+          <h2>O quê entra no MVP — e o que fica de fora?</h2>
+          <p>Fatie o menor fluxo ponta a ponta (<em>walking skeleton</em>) e blinde o projeto contra inchaço.</p>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="mvpFlow">Fluxo principal do MVP (passo a passo ponta a ponta)</label>
+          <span class="hint">O que precisa funcionar do começo ao fim na versão 1?</span>
+          <textarea id="mvpFlow" placeholder="1. Usuário envia arquivo ou preenche dados&#10;2. Sistema valida e calcula resultado&#10;3. Usuário recebe saída acionável"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="antiScope">Anti-Escopo Explícito (NÃO entra agora)</label>
+          <span class="hint">Quanto mais claro o anti-escopo, menos código inútil o agente escreve.</span>
+          <textarea id="antiScope" placeholder="Ex.: login social, painel admin complexo, multi-tenancy, billing automatizado, app nativo, chat com IA."></textarea>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="acceptance">Critérios de Aceite (como saber que está pronto?)</label>
+          <span class="hint">Escreva resultados observáveis e testáveis.</span>
+          <textarea id="acceptance" placeholder="- Dado X, quando Y, então Z&#10;- Tempo de resposta abaixo de ...&#10;- Funciona em mobile 390px sem quebra"></textarea>
+        </div>
+      </section>
+
+      <!-- ETAPA 3 -->
+      <section class="stage" data-stage="3">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 3 de 6 · Regras, Riscos &amp; Comercial</div>
+          <h2>Regras de negócio, exceções, risco e SEO</h2>
+          <p>Resolva ambiguidades antes de codar: cálculos, permissões, dados sensíveis e exposição pública.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="riskProfile">Perfil de Risco (eng-00)</label>
+            <select id="riskProfile">
+              <option value="P0">P0 — Script / protótipo local descartável</option>
+              <option value="P1" selected>P1 — App pessoal / utilitário / MVP controlado</option>
+              <option value="P2">P2 — Produto público / clientes reais / dados pessoais</option>
+              <option value="P3">P3 — Crítico / pagamentos / alta exposição / irreversível</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="publicCommercial">Projeto público ou comercial?</label>
+            <select id="publicCommercial">
+              <option value="nao">Não (uso interno / técnico / privado)</option>
+              <option value="publico">Sim — Público (ativa seo-audit + humanizer)</option>
+              <option value="comercial">Sim — Comercial / SaaS (ativa product-marketing + seo-audit + copywriting + humanizer)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="businessRules">Regras de negócio &amp; glossário</label>
+          <span class="hint">Fórmulas, moedas/arredondamento, fusos horários, transições de estado, limites.</span>
+          <textarea id="businessRules" placeholder="- Preço sempre recalculado no servidor&#10;- Valores monetários em centavos ou Decimal&#10;- Prazo em horário de Brasília (America/Sao_Paulo)"></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="exceptions">Exceções &amp; casos de borda</label>
+            <textarea id="exceptions" placeholder="Entrada inválida, arquivo grande demais, usuário sem permissão, API fora do ar, estado vazio."></textarea>
+          </div>
+          <div class="field">
+            <label class="lbl" for="privacySecurity">Dados sensíveis, LGPD &amp; Permissões</label>
+            <textarea id="privacySecurity" placeholder="Quais dados pessoais coleta? Por quanto tempo guarda? Quem pode ler/editar o quê?"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 4 -->
+      <section class="stage" data-stage="4">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 4 de 6 · Arquitetura &amp; Stack</div>
+          <h2>Como será construído?</h2>
+          <p>Declare preferências ou deixe aberto para o agente propor a arquitetura mais enxuta (<code>eng-03</code> + <code>ponytail</code>).</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="stackPref">Stack preferida (ou "livre")</label>
+            <input type="text" id="stackPref" placeholder="Ex.: Livre (propor mais simples) ou Vite+React+TS + Hono + Cloudflare D1" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="hosting">Onde vai rodar / deploy</label>
+            <input type="text" id="hosting" placeholder="Ex.: Cloudflare Workers + Pages, VM Linux, CLI local" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="dataStorage">Persistência / Dados</label>
+            <textarea id="dataStorage" placeholder="Ex.: SQLite/D1, R2 para arquivos, localStorage, sem banco (estático)."></textarea>
+          </div>
+          <div class="field">
+            <label class="lbl" for="integrations">Integrações externas &amp; APIs</label>
+            <textarea id="integrations" placeholder="Ex.: Pagamento hospedado, webhook, envio de e-mail, nenhuma."></textarea>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="usesAi">Usa IA / LLM em runtime? (Least Agency)</label>
+            <select id="usesAi">
+              <option value="nao" selected>Não — 100% código determinístico</option>
+              <option value="sim">Sim — exige justificativa de custo, latência e fallback (Overlay A)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="constraints">Restrições de custo, latência ou ambiente</label>
+            <input type="text" id="constraints" placeholder="Ex.: Custo zero no free tier, funcionar offline, Node 26 LTS" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 5 -->
+      <section class="stage" data-stage="5">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 5 de 6 · Visual, Figma Premium &amp; Logo</div>
+          <h2>Aparência, Design System, Figma e Identidade</h2>
+          <p>Integra <code>design-taste-frontend</code> + <code>impeccable</code> + <strong>Figma Premium MCP</strong> + prompt de logo para Nano Banana / ChatGPT.</p>
+        </div>
+
+        <div class="field">
+          <label class="check-card" style="max-width: 420px;">
+            <input type="checkbox" id="hasUi" checked />
+            <span><strong>Este projeto possui interface visual (Web/App)</strong></span>
+          </label>
+        </div>
+
+        <div id="uiFields">
+          <div class="field-row">
+            <div class="field">
+              <label class="lbl" for="uiKind">Tipo de interface</label>
+              <select id="uiKind">
+                <option value="Landing page + app web">Landing page + app web</option>
+                <option value="Site comercial / institucional">Site comercial / institucional</option>
+                <option value="SaaS / Dashboard / Ferramenta web">SaaS / Dashboard / Ferramenta web</option>
+                <option value="App mobile / PWA">App mobile / PWA</option>
+                <option value="GUI Desktop / CLI interativa">GUI Desktop / CLI interativa</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="lbl" for="aesthetic">Direção estética &amp; referências reais</label>
+              <input type="text" id="aesthetic" placeholder="Ex.: Editorial industrial limpo, claro com alto contraste; ref: Linear / Stripe" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="lbl" for="palette">Paleta / tema (claro, escuro ou ambos)</label>
+              <input type="text" id="palette" placeholder="Ex.: Fundo claro quente #F6F5F0, tinta #18181B, destaque azul petróleo" />
+            </div>
+            <div class="field">
+              <label class="lbl" for="uiAvoid">O que evitar visualmente</label>
+              <input type="text" id="uiAvoid" placeholder="Ex.: Gradiente roxo genérico, glassmorphism, excesso de ícones/emojis" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="lbl">Uso do Figma Premium (plugin MCP já conectado)</label>
+            <div class="checks">
+              <label class="check-card"><input type="checkbox" id="figmaLib" checked /><span>Criar variáveis/tokens e biblioteca no Figma</span></label>
+              <label class="check-card"><input type="checkbox" id="figmaScreens" checked /><span>Prototipar telas-chave no Figma antes de codar</span></label>
+              <label class="check-card"><input type="checkbox" id="figmaFigjam" /><span>Diagramas de fluxo no FigJam</span></label>
+              <label class="check-card"><input type="checkbox" id="figmaCodeConnect" /><span>Sincronizar Figma ↔ Código (Code Connect)</span></label>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="lbl" for="logoConcept">Conceito de Logo (para Nano Banana / ChatGPT)</label>
+              <input type="text" id="logoConcept" placeholder="Ex.: Símbolo geométrico minimalista de uma águia / camada 3D" />
+            </div>
+            <div class="field">
+              <label class="lbl" for="logoStyle">Estilo do logo</label>
+              <select id="logoStyle">
+                <option value="minimalist geometric flat vector mark">Geométrico minimalista flat (vetorial)</option>
+                <option value="clean monogram lettermark">Monograma tipográfico limpo</option>
+                <option value="modern technical emblem">Emblema técnico moderno</option>
+                <option value="wordmark only, bold editorial typography">Apenas wordmark tipográfico</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 6 -->
+      <section class="stage" data-stage="6">
+        <div class="stage-header">
+          <div class="stage-kicker">Etapa 6 de 6 · Exportar Briefing</div>
+          <h2>Prompt pronto para o Antigravity</h2>
+          <p>Cole no chat do projeto (após rodar <code>sdd-init</code>). A skill <code>sdd-planner</code> vai criticar lacunas e gerar <code>SPEC.md</code>, <code>PLAN.md</code>, <code>TASKS.md</code>, <code>DECISIONS.md</code> e <code>DESIGN.md</code>.</p>
+        </div>
+
+        <div class="callout info">
+          <strong>Fluxo recomendado:</strong> 1) Copie <code>_scaffold-sdd</code> → 2) Rode <code>sdd-init</code> no Antigravity → 3) Cole o prompt abaixo para disparar o <code>sdd-planner</code> em modo Briefing.
+        </div>
+
+        <div class="export-bar">
+          <button type="button" class="btn primary" id="btnCopyPrompt">Copiar Prompt para sdd-planner</button>
+          <button type="button" class="btn" id="btnDownloadMd">Baixar BRIEFING.md</button>
+          <button type="button" class="btn" id="btnCopyLogo">Copiar Prompt de Logo (Nano Banana / ChatGPT)</button>
+        </div>
+
+        <label class="lbl">Preview do Prompt para <code>sdd-planner</code></label>
+        <pre class="output" id="promptOutput"></pre>
+
+        <div id="logoPreviewWrap">
+          <label class="lbl">Preview do Prompt de Logo (Nano Banana / ChatGPT)</label>
+          <pre class="output" id="logoOutput" style="max-height: 220px;"></pre>
+        </div>
+      </section>
+
+      <div class="stage-nav">
+        <button type="button" class="btn" id="btnPrev">← Etapa anterior</button>
+        <span id="stageIndicator" style="font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums;">Etapa 1 / 6</span>
+        <button type="button" class="btn primary" id="btnNext">Próxima etapa →</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'sdd_planner_draft_v1';
+    const FIELD_IDS = [
+      'projectName', 'oneLiner', 'problem', 'actors', 'factsVsHypotheses',
+      'simplerVersion', 'killCriteria', 'mvpFlow', 'antiScope', 'acceptance',
+      'riskProfile', 'publicCommercial', 'businessRules', 'exceptions', 'privacySecurity',
+      'stackPref', 'hosting', 'dataStorage', 'integrations', 'usesAi', 'constraints',
+      'hasUi', 'uiKind', 'aesthetic', 'palette', 'uiAvoid',
+      'figmaLib', 'figmaScreens', 'figmaFigjam', 'figmaCodeConnect',
+      'logoConcept', 'logoStyle'
+    ];
+
+    const STAGE_FIELDS = {
+      1: ['projectName', 'problem', 'actors'],
+      2: ['mvpFlow', 'antiScope', 'acceptance'],
+      3: ['businessRules', 'exceptions'],
+      4: ['stackPref', 'hosting', 'dataStorage'],
+      5: ['aesthetic', 'palette', 'logoConcept']
+    };
+
+    let currentStep = 1;
+
+    const $ = (id) => document.getElementById(id);
+    const val = (id) => {
+      const el = $(id);
+      if (!el) return '';
+      return el.type === 'checkbox' ? el.checked : el.value.trim();
+    };
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function saveDraft() {
+      const data = {};
+      for (const id of FIELD_IDS) data[id] = val(id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      $('saveStatus').textContent = `Salvo às ${hh}:${mm}`;
+      updateProgress();
+      if (currentStep === 6) renderOutputs();
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        for (const id of FIELD_IDS) {
+          const el = $(id);
+          if (!el || !(id in data)) continue;
+          if (el.type === 'checkbox') el.checked = Boolean(data[id]);
+          else el.value = data[id] ?? '';
+        }
+      } catch (_) {}
+      toggleUiFields();
+      updateProgress();
+    }
+
+    function toggleUiFields() {
+      const on = val('hasUi');
+      $('uiFields').classList.toggle('hidden', !on);
+      $('btnCopyLogo').classList.toggle('hidden', !on);
+      $('logoPreviewWrap').classList.toggle('hidden', !on);
+    }
+
+    function updateProgress() {
+      const tracked = ['projectName', 'oneLiner', 'problem', 'actors', 'mvpFlow', 'antiScope', 'acceptance', 'businessRules', 'stackPref'];
+      if (val('hasUi')) tracked.push('aesthetic', 'palette');
+      const done = tracked.filter((id) => Boolean(val(id))).length;
+      const pct = Math.round((done / tracked.length) * 100);
+      $('progressFill').style.width = `${pct}%`;
+      $('progressText').textContent = `${pct}%`;
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        const step = Number(btn.dataset.step);
+        const keys = STAGE_FIELDS[step];
+        if (!keys) return;
+        const hasAny = keys.some((k) => Boolean(val(k)));
+        btn.classList.toggle('filled', hasAny && step !== currentStep);
+      });
+    }
+
+    function goToStep(step) {
+      currentStep = Math.max(1, Math.min(6, step));
+      document.querySelectorAll('.stage').forEach((s) => {
+        s.classList.toggle('active', Number(s.dataset.stage) === currentStep);
+      });
+      document.querySelectorAll('.step-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.step) === currentStep);
+      });
+      $('stageIndicator').textContent = `Etapa ${currentStep} / 6`;
+      $('btnPrev').disabled = currentStep === 1;
+      $('btnNext').textContent = currentStep === 6 ? 'Copiar Prompt' : 'Próxima etapa →';
+      if (currentStep === 6) renderOutputs();
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function buildLogoPrompt() {
+      const name = val('projectName') || '[Nome do Projeto]';
+      const concept = val('logoConcept') || 'símbolo geométrico limpo que represente o propósito principal do produto';
+      const style = val('logoStyle');
+      const palette = val('palette') || 'monocromático escuro (#18181B) com 1 cor de destaque limpa';
+      return [
+        `Design a ${style} brand logo for "${name}".`,
+        `Concept: ${concept}.`,
+        `Color palette: ${palette}.`,
+        `Requirements: flat 2D vector style, crisp geometry, balanced negative space, centered on a solid pure white background (#FFFFFF), scalable down to 16px favicon, no gradients, no 3D mockups, no photorealism, no drop shadows, no cluttered fine details.`,
+        `Deliver a clean icon mark only (no extra tagline or background scenes).`
+      ].join('\n');
+    }
+
+    function buildBriefingPrompt() {
+      const orEmpty = (id, fallback = '(não informado — propor ou perguntar se crítico)') => val(id) || fallback;
+      const figmaItems = [];
+      if (val('figmaLib')) figmaItems.push('Biblioteca de tokens/componentes (figma-generate-library)');
+      if (val('figmaScreens')) figmaItems.push('Protótipo das telas-chave (figma-generate-design)');
+      if (val('figmaFigjam')) figmaItems.push('Diagramas de fluxo no FigJam (figma-generate-diagram)');
+      if (val('figmaCodeConnect')) figmaItems.push('Sincronização Figma ↔ Código (figma-design-to-code / Code Connect)');
+
+      const uiSection = val('hasUi')
+        ? [
+            `## 5. Visual, Figma Premium & Logo`,
+            `- **Possui UI:** Sim (${orEmpty('uiKind')})`,
+            `- **Direção estética e referências:** ${orEmpty('aesthetic')}`,
+            `- **Paleta / tema:** ${orEmpty('palette')}`,
+            `- **Evitar visualmente:** ${orEmpty('uiAvoid', 'Clichês de IA / gradiente roxo genérico / glassmorphism decorativo')}`,
+            `- **Figma Premium (MCP):** ${figmaItems.length ? figmaItems.join('; ') : 'A definir na etapa de design'}`,
+            `- **Conceito de Logo (Nano Banana / ChatGPT):** ${orEmpty('logoConcept')} (${val('logoStyle')})`
+          ].join('\n')
+        : `## 5. Visual, Figma Premium & Logo\n- **Possui UI:** Não (CLI / API / backend puro)`;
+
+      return [
+        `Use a skill \`sdd-planner\` em **Modo Briefing** com os dados abaixo.`,
+        `Analise contradições, lacunas críticas e excessos (aplicando \`eng-01-discovery\`, \`eng-03-architecture\` e \`ponytail\`). Pergunte apenas o que estiver ambíguo ou conflitante e, depois do alinhamento, gere/atualize \`docs/SPEC.md\`, \`docs/PLAN.md\`, \`docs/TASKS.md\`, \`docs/DECISIONS.md\`${val('hasUi') ? ' e `DESIGN.md` (incluindo plano Figma Premium e prompt de logo)' : ''} e aguarde minha aprovação antes de escrever código.`,
+        ``,
+        `# Briefing do Projeto — ${orEmpty('projectName', 'Novo Projeto')}`,
+        ``,
+        `## 1. Por quê (Problema, Atores & Pressure-Test)`,
+        `- **Resumo em 1 frase:** ${orEmpty('oneLiner')}`,
+        `- **Problema real (JTBD):** ${orEmpty('problem')}`,
+        `- **Atores:** ${orEmpty('actors')}`,
+        `- **Fatos vs. Hipóteses:** ${orEmpty('factsVsHypotheses')}`,
+        `- **Versão 10× mais simples / Build vs. Buy:** ${orEmpty('simplerVersion')}`,
+        `- **Critério de parada / pivô:** ${orEmpty('killCriteria', 'A definir se aplicável')}`,
+        ``,
+        `## 2. O quê (MVP Vertical & Anti-Escopo)`,
+        `- **Fluxo principal do MVP:**\n${orEmpty('mvpFlow')}`,
+        `- **Anti-Escopo explícito (NÃO entra agora):**\n${orEmpty('antiScope')}`,
+        `- **Critérios de Aceite:**\n${orEmpty('acceptance')}`,
+        ``,
+        `## 3. Regras, Riscos & Comercial/SEO`,
+        `- **Perfil de Risco:** ${val('riskProfile')}`,
+        `- **Público / Comercial:** ${val('publicCommercial')}`,
+        `- **Regras de negócio & glossário:**\n${orEmpty('businessRules')}`,
+        `- **Exceções & bordas:**\n${orEmpty('exceptions')}`,
+        `- **Dados sensíveis, LGPD & permissões:**\n${orEmpty('privacySecurity')}`,
+        ``,
+        `## 4. Como (Arquitetura & Stack)`,
+        `- **Stack preferida:** ${orEmpty('stackPref', 'Livre — sugerir a mais simples que resolve')}`,
+        `- **Deploy / Hospedagem:** ${orEmpty('hosting')}`,
+        `- **Persistência / Dados:** ${orEmpty('dataStorage')}`,
+        `- **Integrações externas:** ${orEmpty('integrations', 'Nenhuma')}`,
+        `- **Usa IA/LLM em runtime (Least Agency):** ${val('usesAi')}`,
+        `- **Restrições (custo, latência, ambiente):** ${orEmpty('constraints', 'Nenhuma declarada')}`,
+        ``,
+        uiSection
+      ].join('\n');
+    }
+
+    function renderOutputs() {
+      $('promptOutput').textContent = buildBriefingPrompt();
+      $('logoOutput').textContent = buildLogoPrompt();
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`${label} copiado!`);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(`${label} copiado!`);
+      }
+    }
+
+    function downloadMarkdown() {
+      const slug = (val('projectName') || 'projeto')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'projeto';
+      const blob = new Blob([buildBriefingPrompt()], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BRIEFING-${slug}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`BRIEFING-${slug}.md baixado!`);
+    }
+
+    // Event bindings
+    FIELD_IDS.forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        if (id === 'hasUi') toggleUiFields();
+        saveDraft();
+      });
+    });
+
+    document.querySelectorAll('.step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
+    });
+
+    $('btnPrev').addEventListener('click', () => goToStep(currentStep - 1));
+    $('btnNext').addEventListener('click', () => {
+      if (currentStep === 6) copyText(buildBriefingPrompt(), 'Prompt para sdd-planner');
+      else goToStep(currentStep + 1);
+    });
+
+    $('btnCopyPrompt').addEventListener('click', () => copyText(buildBriefingPrompt(), 'Prompt para sdd-planner'));
+    $('btnDownloadMd').addEventListener('click', downloadMarkdown);
+    $('btnCopyLogo').addEventListener('click', () => copyText(buildLogoPrompt(), 'Prompt de Logo'));
+
+    $('btnReset').addEventListener('click', () => {
+      if (!confirm('Limpar todos os campos deste rascunho?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      FIELD_IDS.forEach((id) => {
+        const el = $(id);
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = (id === 'hasUi' || id === 'figmaLib' || id === 'figmaScreens');
+        else if (el.tagName === 'SELECT') el.selectedIndex = (id === 'riskProfile' ? 1 : 0);
+        else el.value = '';
+      });
+      toggleUiFields();
+      updateProgress();
+      goToStep(1);
+      showToast('Novo rascunho iniciado.');
+    });
+
+    loadDraft();
+  </script>
+</body>
+</html>
