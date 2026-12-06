@@ -1,0 +1,58 @@
+{
+  "currency": "USD",
+  "effectiveWallThicknessMm": 1.2,
+  "energyCostCentsPerKwh": 18,
+  "printerPowerWatts": 150,
+  "machineDepreciationCentsPerHour": 85,
+  "failureRate": 0.08,
+  "marginFactor": 1.35,
+  "minOrderPriceCents": 500,
+  "layerFlowCm3PerHour": {
+    "0.12": 10,
+    "0.16": 14,
+    "0.2": 18,
+    "0.28": 25
+  },
+  "materials": {
+    "PLA": {
+      "id": "PLA",
+      "name": "PLA",
+      "densityGCm3": 1.24,
+      "costCentsPerKg": 2200,
+      "tempResistanceC": 55,
+      "difficultyNote": "Easy to print, rigid, best for indoor decorative and prototype parts."
+    },
+    "PETG": {
+      "id": "PETG",
+      "name": "PETG",
+      "densityGCm3": 1.27,
+      "costCentsPerKg": 2600,
+      "tempResistanceC": 75,
+      "difficultyNote": "Tough, mild heat/chemical resistance, good for functional brackets."
+    },
+    "ABS": {
+      "id": "ABS",
+      "name": "ABS",
+      "densityGCm3": 1.04,
+      "costCentsPerKg": 2800,
+      "tempResistanceC": 98,
+      "difficultyNote": "High heat and impact resistance; requires enclosure to limit warping."
+    },
+    "ASA": {
+      "id": "ASA",
+      "name": "ASA",
+      "densityGCm3": 1.07,
+      "costCentsPerKg": 3400,
+      "tempResistanceC": 95,
+      "difficultyNote": "UV and weather resistant; ideal for automotive and outdoor exposure."
+    },
+    "TPU": {
+      "id": "TPU",
+      "name": "TPU 95A",
+      "densityGCm3": 1.21,
+      "costCentsPerKg": 3800,
+      "tempResistanceC": 80,
+      "difficultyNote": "Flexible elastomer with high abrasion resistance; slower print speeds."
+    }
+  }
+}
