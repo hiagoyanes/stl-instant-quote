@@ -7,39 +7,46 @@
 > - **UX Copy & textos humanos:** `copywriting` (se comercial) + `humanizer`
 
 ## 1. Direção de Arte & Posicionamento Visual
-- **Tipo de produto / setor:** _[Ex.: SaaS técnico, serviço local, catálogo interativo]_
-- **Personalidade estética:** _[3 adjetivos concretos + 2 referências reais]_
-- **Anti-padrões proibidos:** _[Ex.: gradiente roxo genérico, glassmorphism decorativo, cards idênticos sem hierarquia, texto em imagem]_
+- **Tipo de produto / setor:** App web single-screen utilitário de engenharia e impressão 3D (*modern CAD / engineering instrument*), 100% utilizável acima da dobra, com rodapé técnico minimalista (GitHub, licença MIT e "Como calculamos").
+- **Personalidade estética:** Preciso, direto e técnico — inspirado em **Linear**, **Bambu Studio / PrusaSlicer** e **cal.com**.
+- **Anti-padrões proibidos:** Clichês de IA, gradientes roxos genéricos, glassmorphism decorativo, tema dark neon/cyberpunk, animações excessivas, cards idênticos sem hierarquia ou blocos de marketing que empurrem o viewer 3D e o orçamento para baixo da dobra.
 
 ## 2. Tokens Fundamentais
-- **Paleta (light / dark se aplicável):**
-  - Fundo principal / superfície / borda: _[...]_
-  - Texto primário / secundário (contraste ≥ 4.5:1): _[...]_
-  - Cor de destaque (ação primária) & estados semânticos (sucesso/alerta/erro): _[...]_
+- **Paleta (tema claro técnico — contraste WCAG 2.2 AA):**
+  - Fundo principal: `#F8F9FA` | Superfície / cards: `#FFFFFF` | Canvas 3D: `#F1F5F9` (grade de mesa `220 × 220 mm`) | Borda fina: `#E2E8F0`
+  - Texto primário: `#0F172A` (contraste `> 15:1` sobre `#FFFFFF` e `#F8F9FA`) | Texto secundário: `#475569` (contraste `> 7:1`)
+  - CTA primário (botões com texto branco `#FFFFFF`): `#C2410C` (contraste `> 5.1:1`, WCAG 2.2 AA normal)
+  - Destaque laranja-filamento (mapa de overhangs >45° no 3D, ícones, bordas ativas e acentos grandes): `#EA580C`
+  - Insights / badges da IA DFM: `#2563EB` (com texto branco `#FFFFFF`, contraste `> 5.1:1`)
+  - Estados semânticos: Sucesso `#15803D` | Alerta `#B45309` | Erro `#B91C1C`
 - **Tipografia:**
-  - Display / Títulos: _[...]_
-  - Corpo / UI: _[...]_
-  - Monospace / Dados (`tabular-nums`): _[...]_
-- **Espaçamento, raios & movimento:** _[Escala 4/8px, `prefers-reduced-motion` respeitado]_
+  - Display / Títulos e UI: `Inter` (pesos `400`, `500`, `600`, `700`)
+  - Monospace / Dados numéricos (`tabular-nums`): `JetBrains Mono` (cotas em mm, volume, gramas, percentuais de overhang, horas e valores monetários)
+- **Espaçamento, raios & movimento:** Escala `4px` / `8px`; raios técnicos contidos (`6px` inputs/botões, `8px` cards); transições rápidas (`150ms ease-out`) respeitando integralmente `prefers-reduced-motion: reduce`.
 
 ## 3. Integração Figma Premium (MCP)
-- **Arquivo Figma:** _[URL ou File Key quando criado via `create_new_file` / `figma-generate-library`]_
+- **Arquivo Figma:** A criar na tarefa `T-007` via `figma-create-new-file` + `figma-generate-library` + `figma-generate-design`.
 - **Fluxo adotado:**
-  - [ ] Criar biblioteca de tokens/componentes no Figma (`figma-generate-library`)
-  - [ ] Prototipar telas-chave no Figma antes do código (`figma-generate-design`)
-  - [ ] Sincronizar Figma → Código (`figma-design-to-code` / `figma-code-connect`)
-  - [ ] Diagramas de fluxo no FigJam (`figma-generate-diagram`)
+  - [x] Criar biblioteca enxuta de tokens/componentes no Figma (`figma-generate-library`)
+  - [x] Prototipar 2 telas-chave no Figma antes do código (`figma-generate-design`): (1) **Workspace Desktop** (split-view: Viewer 3D + toggle Overhang + alertas à esquerda; Consultor DFM IA + seletores + breakdown de custos à direita) e (2) **Layout Mobile (`390px`)** empilhado
+  - [ ] Sincronizar Figma → Código (`figma-design-to-code` / `figma-code-connect`) — *fora do escopo do MVP*
+  - [ ] Diagramas de fluxo no FigJam (`figma-generate-diagram`) — *fora do escopo do MVP (Mermaid em `docs/PLAN.md`)*
 
 ## 4. Estados Obrigatórios & Acessibilidade (WCAG 2.2 AA)
-- **Estados cobertos em toda tela assíncrona:** Carregamento (skeleton), Vazio (ação clara), Erro (recuperável), Parcial e Sucesso.
+- **Estados cobertos em toda tela assíncrona:**
+  - **Carregamento:** skeleton/indicador no Canvas 3D durante parse e no cartão do Consultor DFM durante chamada a `/api/recommend`.
+  - **Vazio:** nunca começa vazio (first load automático de `overhang-arch.stl`); estado inicial do Consultor DFM exibe os 3 chips prontos + campo de 280 chars.
+  - **Erro:** mensagens recuperáveis para `.STL` inválido/`> 15 MB` e degradação graciosa em `/api/recommend` (`429`/`500`/offline) mantendo a calculadora manual ativa.
+  - **Parcial:** badges de malha aberta (*non-manifold*), escala suspeita (com conversão rápida) e peça excedendo mesa `220 × 220 × 250 mm`.
+  - **Sucesso:** feedback discreto ao copiar resumo, exportar JSON, salvar calibração ou aplicar recomendação da IA.
 - **Viewports obrigatórios em browser real:** `390px` (mobile), `768px`, `1024px`, `1440px` (e checagem mínima `320px` sem overflow horizontal).
-- **Teclado & foco:** navegação completa por Tab, foco visível, alvos táteis adequados.
+- **Teclado & foco:** navegação completa por Tab, foco visível (`2px solid #2563EB` com offset), alvos táteis `>= 44×44px` no mobile.
 
 ## 5. Identidade de Marca & Prompt de Logo (Nano Banana / ChatGPT)
-> Preenchido automaticamente pelo `sdd-planner` para você gerar o logo fora do agente e salvar o arquivo final em `assets/brand/`.
+> Copie o prompt abaixo para gerar o símbolo fora do agente e salve os arquivos finais em `assets/brand/`.
 
 ```text
-[Prompt pronto para Nano Banana / ChatGPT será gerado aqui na Etapa 5 do sdd-planner]
+Minimalist geometric flat vector logo mark for a 3D printing engineering tool called "STL Instant Quote". An isometric cube built from crisp, evenly spaced horizontal FDM 3D printing layer lines, subtly integrated with a clean technical angle/dimension tick mark on one corner. Exact color palette: filament orange (#EA580C) and deep graphite (#0F172A) on a pure white background (#FFFFFF). Strict constraints: icon mark only, no text or letters, no gradients, no 3D mockups, no drop shadows, no glossy effects, balanced negative space, crisp geometric strokes, scalable down to a 16px favicon.
 ```
 
 - **Arquivos finais esperados:** `assets/brand/logo-mark.png` (ou `.svg`), `assets/brand/favicon.png`, `assets/brand/og-image.png`.

@@ -11,10 +11,11 @@
   - - [DESIGN.md](DESIGN.md) — direção visual, tokens, Figma Premium e prompt de logo.
 - **Contrato de Autoridade:** (1) Limites de plataforma/sandbox, lei e invariantes inegociáveis (zero segredos vazados, zero evidência fabricada, nunca tocar produção nem apagar trabalho prévio) > (2) Decisões humanas aprovadas em `docs/SPEC.md`, `docs/PLAN.md` e `docs/DECISIONS.md` > (3) Regras `[MUST]` das skills `eng-00`..`eng-09` > (4) Convenções deste repositório.
 
-## Comandos Canônicos (preencher após definir a stack)
-- Instalar / Build: `a definir no sdd-planner`
-- Lint & Tipos: `a definir no sdd-planner`
-- Testes Automatizados: `a definir no sdd-planner`
+## Comandos Canônicos
+- Instalar / Build: `pnpm install && pnpm build`
+- Lint & Tipos: `pnpm lint && pnpm typecheck`
+- Testes Automatizados: `pnpm test`
+- Dev Local (UI / Full com Functions): `pnpm dev` / `pnpm dev:cf`
 - Verificar Jaula (`ai-jail`): `scripts/antigravity.sh --check` / `scripts/codex.sh --check`
 
 ## Regras Inegociáveis de Execução

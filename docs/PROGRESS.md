@@ -1,11 +1,12 @@
 # PROGRESS — Memória Viva (`STL Instant Quote`)
 
 - **Última atualização:** 2026-12-06
-- **Fase atual:** Gate G0 concluído (`sdd-init`) → aguardando `sdd-planner` (Gates G1–G3)
+- **Fase atual:** Gates G1–G3 concluídos (`sdd-planner`) → aguardando aprovação humana para iniciar `T-002`
 - **Perfil de risco:** `P2`
 
 ## Marcos Concluídos
 - [x] **2026-12-06 — Bootstrap (`sdd-init`)**: estrutura inicial configurada, `.githooks/pre-commit` ativado, `.ai-memory.toml` configurado e commit checkpoint criado.
+- [x] **2026-12-06 — Planejamento SDD (`sdd-planner`)**: `docs/SPEC.md`, `docs/PLAN.md`, `docs/TASKS.md`, `docs/DECISIONS.md`, `DESIGN.md` e `AGENTS.md` fechados com revisão 3 lentes; aguardando aprovação humana (Gate G1/G3).
 
 ## Evidências de Verificação Recentes
 - `env-check` (no sandbox): `git`, `node`, `pnpm`, `python3`, `gh`, `ai-jail` e `ai-memory` presentes no PATH.
