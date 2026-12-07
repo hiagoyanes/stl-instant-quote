@@ -32,6 +32,7 @@ export const BUILTIN_SAMPLES: readonly SampleDefinition[] = [
 
 export interface Messages {
   appName: string;
+  appDescription: string;
   samples: Record<SampleDefinition['id'], string>;
   header: {
     uploadDesktop: string;
@@ -277,6 +278,7 @@ export interface Messages {
 
 const EN_MESSAGES: Messages = {
   appName: 'STL Instant Quote',
+  appDescription: '3D print estimates in your browser',
   samples: {
     'overhang-arch': 'Overhang Arch',
     'structural-hook': 'Structural Hook',
@@ -564,6 +566,7 @@ const EN_MESSAGES: Messages = {
 
 const PT_MESSAGES: Messages = {
   appName: 'STL Instant Quote',
+  appDescription: 'Orçamentos de impressão 3D no navegador',
   samples: {
     'overhang-arch': 'Arco com Overhang',
     'structural-hook': 'Gancho Estrutural',

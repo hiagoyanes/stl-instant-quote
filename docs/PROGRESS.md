@@ -1,7 +1,7 @@
 # PROGRESS — Memória Viva (`STL Instant Quote`)
 
-- **Última atualização:** 2026-12-06
-- **Fase atual:** Milestone 2 + Auditoria pós-AI Studio concluídos (`T-007`–`T-012`) → pronto para push no GitHub e deploy na Cloudflare Pages
+- **Última atualização:** 2026-12-07
+- **Fase atual:** MVP e auditoria visual integrados à `main`. Apresentação do site e do repositório revisada antes da demo pública.
 - **Perfil de risco:** `P2`
 
 ## Marcos Concluídos
@@ -21,11 +21,9 @@
 - `ai-memory` / `ai-jail`: `.ai-memory.toml` configurado para `default/stl-instant-quote`. No sandbox, `curl -fsS http://127.0.0.1:49374/healthz` retornou HTTP `400` e `~/.config/ai-jail/config.toml` / `~/.config/stl-instant-quote/ai-memory-*.key` não foram encontrados (NÃO VERIFICADO no host).
 - Cadeia de skills: todas as skills requeridas (`eng-00`..`eng-09`, `eng-independent-auditor`, `ponytail`, `humanizer`, `design-taste-frontend`, `impeccable`, `product-marketing`, `seo-audit`, `copywriting`, `ai-memory-*`, `sdd-planner`) e o plugin MCP `figma` estão carregados no catálogo.
 
-## Próximos Passos / Handoff
-1. Rodar `sdd-planner` (interativo no chat ou colando o briefing exportado de `tools/planner.html`).
-2. Aprovar `docs/SPEC.md`, `docs/PLAN.md` e `docs/TASKS.md`.
-3. Conectar o repositório remoto no GitHub quando desejar:
-   ```bash
-   git remote add origin <URL_DO_REPOSITORIO>
-   git push -u origin main
-   ```
+## Apresentação antes da demo pública
+
+- A importação ganhou destaque no cabeçalho e o resumo do orçamento passou a usar fundo grafite.
+- O README reúne as decisões de engenharia, uma captura do produto e o badge do workflow `CI`. A mesma [capa](../public/og-image.jpg) está configurada no Open Graph do site.
+- Verificação local em 2026-12-07 com `pnpm typecheck`, `pnpm lint`, `pnpm test` (53/53) e `pnpm build`. Chromium verificado em 320, 390, 768, 1024 e 1440 px em EN e PT-BR, com teste de foco na importação e do toggle de overhangs no desktop.
+- A imagem do Open Graph usa uma URL absoluta do repositório. A visualização pelos serviços externos depende da capa chegar à `main`. Upload da capa no Social preview do GitHub e demo na Cloudflare Pages ainda pendentes.

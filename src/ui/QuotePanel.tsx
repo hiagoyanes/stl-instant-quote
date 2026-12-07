@@ -80,24 +80,24 @@ export function QuotePanel({
       </div>
 
       {/* Hero active quote summary box */}
-      <div className="mt-3 rounded-[6px] border border-[#FED7AA] bg-[#FFF7ED]/75 px-3.5 py-3">
+      <div className="quote-summary mt-3 rounded-md px-4 py-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-[#475569]">
+              <span className="quote-summary-label text-xs font-medium">
                 {messages.quote.totalForParts(params.quantity)}
               </span>
               {display?.actual.minOrderApplied && (
-                <span className="text-[11px] font-semibold text-[#C2410C]">
+                <span className="quote-summary-minimum text-[11px] font-semibold">
                   · {messages.quote.minOrderBadge}
                 </span>
               )}
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-2xl sm:text-[28px] font-bold leading-none tracking-tight text-[#C2410C] font-mono-num">
+              <span className="font-mono-num text-[28px] font-semibold leading-none tracking-tight sm:text-[32px]">
                 {totalFormatted}
               </span>
-              <span className="hidden sm:inline text-base font-semibold text-[#C2410C] font-mono-num">
+              <span className="quote-summary-label font-mono-num hidden text-sm font-medium sm:inline">
                 {currency}
               </span>
             </div>
@@ -105,14 +105,14 @@ export function QuotePanel({
 
           <div className="flex items-center gap-5">
             <div>
-              <div className="text-[11px] text-[#475569]">{messages.quote.mass}</div>
-              <div className="mt-0.5 text-sm font-semibold text-[#0F172A] font-mono-num">
+              <div className="quote-summary-label text-[11px]">{messages.quote.mass}</div>
+              <div className="mt-0.5 text-sm font-semibold font-mono-num">
                 {massText}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[#475569]">{messages.quote.estTime}</div>
-              <div className="mt-0.5 text-sm font-semibold text-[#0F172A] font-mono-num">
+              <div className="quote-summary-label text-[11px]">{messages.quote.estTime}</div>
+              <div className="mt-0.5 text-sm font-semibold font-mono-num">
                 {timeText}
               </div>
             </div>
