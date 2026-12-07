@@ -10,6 +10,8 @@
 - **Tipo de produto / setor:** App web single-screen utilitário de engenharia e impressão 3D (*modern CAD / engineering instrument*), 100% utilizável acima da dobra, com rodapé técnico minimalista (GitHub, licença MIT e "Como calculamos").
 - **Personalidade estética:** Preciso, direto e técnico — inspirado em **Linear**, **Bambu Studio / PrusaSlicer** e **cal.com**.
 - **Anti-padrões proibidos:** Clichês de IA, gradientes roxos genéricos, glassmorphism decorativo, tema dark neon/cyberpunk, animações excessivas, cards idênticos sem hierarquia ou blocos de marketing que empurrem o viewer 3D e o orçamento para baixo da dobra.
+- **Hierarquia no workspace:** Laranja na ação de importar. Fundo grafite no resumo do orçamento para tornar o total fácil de localizar. Texto cinza-claro para dados auxiliares e laranja-claro para o aviso de pedido mínimo.
+- **Imagem de divulgação:** A [capa de 1200 × 630](public/og-image.jpg) usa uma captura da peça CC0 Overhang Arch com o mapa de overhangs ativo e o orçamento. Usar a mesma capa no README, no Open Graph e no Social preview do GitHub.
 
 ## 2. Tokens Fundamentais
 - **Paleta (tema claro técnico — contraste WCAG 2.2 AA):**

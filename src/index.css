@@ -8,6 +8,7 @@
   --text: #0F172A;
   --text-muted: #475569;
   --cta: #C2410C;
+  --cta-hover: #9A3412;
   --accent: #EA580C;
   --ai: #2563EB;
   --success: #15803D;
@@ -29,6 +30,28 @@ body {
 .font-mono-num {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.workspace-upload {
+  background-color: var(--cta);
+  color: var(--surface);
+}
+
+.workspace-upload:hover {
+  background-color: var(--cta-hover);
+}
+
+.quote-summary {
+  background-color: var(--text);
+  color: var(--surface);
+}
+
+.quote-summary-label {
+  color: #CBD5E1;
+}
+
+.quote-summary-minimum {
+  color: #FDBA74;
 }
 
 button:focus-visible,

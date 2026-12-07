@@ -463,13 +463,18 @@ export function App() {
 
       {/* Top workspace header */}
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 h-14 sm:h-[58px]">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 h-14 sm:h-16">
           {/* Brand + static offline badge when disconnected */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <BrandLogoMark />
-            <h1 className="text-xs sm:text-base font-bold tracking-tight text-[#0F172A] truncate">
-              {messages.appName}
-            </h1>
+            <div className="min-w-0">
+              <h1 className="text-xs font-bold leading-tight tracking-tight text-(--text) min-[360px]:truncate sm:text-base">
+                {messages.appName}
+              </h1>
+              <p className="hidden text-xs leading-tight text-(--text-muted) sm:block lg:hidden xl:block">
+                {messages.appDescription}
+              </p>
+            </div>
             <OfflineIndicator isOffline={isOffline} messages={messages} />
           </div>
 
@@ -503,9 +508,9 @@ export function App() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+              className="workspace-upload inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors"
             >
-              <Upload className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{messages.header.uploadDesktop}</span>
             </button>
           </div>
@@ -519,9 +524,9 @@ export function App() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex lg:hidden min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 sm:px-3 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+              className="workspace-upload inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors sm:px-3 lg:hidden"
             >
-              <Upload className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{messages.header.uploadMobile}</span>
             </button>
 

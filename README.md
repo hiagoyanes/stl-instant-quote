@@ -1,11 +1,23 @@
 # STL Instant Quote
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F172A.svg)](LICENSE)
+[![CI](https://github.com/hiagoyanes/stl-instant-quote/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hiagoyanes/stl-instant-quote/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-2563EB.svg)](tsconfig.json)
-[![Tests](https://img.shields.io/badge/Vitest-53%20passing-15803D.svg)](vitest.config.ts)
-[![Deploy](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Functions-EA580C.svg)](docs/PLAN.md)
 
-Open-source client-side `.STL` and `.3MF` geometry analyzer, deterministic 3D printing quote calculator, and geometry-aware AI DFM advisor — zero login, zero mesh uploads to a server, and $0 fixed hosting cost.
+Inspect a 3D model and estimate the cost of printing it before opening a slicer. STL Instant Quote runs in your browser and opens with a sample part ready to explore. Your mesh stays on your device.
+
+![STL Instant Quote with the Overhang Arch sample, highlighted overhangs, and a breakdown of the print estimate](public/og-image.jpg)
+
+[Run locally](#quickstart) · [Engineering decisions](#engineering-decisions) · [How it works](#architecture)
+
+## Engineering decisions
+
+| Decision | How it works |
+| --- | --- |
+| **R$ 0 target for fixed hosting costs** | The geometry and quote engines run in the browser. The deployment plan uses Cloudflare Pages and an optional free-tier LLM endpoint, subject to their quotas. |
+| **Local parsing with bounded decompression** | A Web Worker parses binary and ASCII STL files and 3MF archives. The 3MF parser enforces a 64 MiB decompression budget to limit ZIP-bomb risk. See the [STL parser](src/core/stl-parser.ts) and the [3MF parser](src/ui/threemf-parser.ts). |
+| **Deterministic pricing in integer cents** | The pricing engine uses integer cents for monetary terms and applies the minimum to the whole order. The same mesh, settings, and rates produce the same quote. [Pricing engine](src/core/pricing.ts) |
+| **Least Agency for AI** | The optional advisor suggests print settings and DFM warnings. The local engine calculates price, mass, and print time. [Architecture decision](docs/DECISIONS.md#d-005--least-agency-na-ia-via-1-cloudflare-pages-function-com-fetch-nativo-2026-12-06) |
 
 ## Features
 
