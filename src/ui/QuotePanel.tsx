@@ -271,6 +271,10 @@ export function QuotePanel({
         </div>
       </div>
 
+      {display && display.quantity > 1 && (
+        <p className="mt-2 text-xs text-[#475569]">{messages.quote.batch(display.quantity, display.capacity)}</p>
+      )}
+
       {/* Cost breakdown table */}
       <div className="mt-4 border-t border-[#E2E8F0] pt-3.5">
         <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#475569] font-mono-num">

@@ -220,7 +220,7 @@ export function evaluateAutoOrientations(
         ? analyzeGeometry(originalMesh, scaleFactor)
         : (() => {
             rotateVec3BufferInto(originalMesh.positions, scratchPositions, orientation);
-            return analyzeGeometry(scratchMesh, scaleFactor);
+            return analyzeGeometry(scratchMesh, scaleFactor, candidates[0]!.metrics.openEdges);
           })();
 
     candidates.push({

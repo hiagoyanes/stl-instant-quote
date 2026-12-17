@@ -12,7 +12,7 @@ function loadSample(filename: string) {
 }
 
 describe('CC0 sample STL meshes', () => {
-  it('validates all 3 generated samples are < 60 KB, closed, and match their target profiles', () => {
+  it('validates all 3 generated samples are < 60 KB, and match their target profiles', () => {
     const arch = loadSample('overhang-arch.stl');
     const hook = loadSample('structural-hook.stl');
     const wrench = loadSample('slender-wrench.stl');
@@ -20,7 +20,8 @@ describe('CC0 sample STL meshes', () => {
     for (const s of [arch, hook, wrench]) {
       expect(s.byteLength).toBeLessThan(60 * 1024);
       const metrics = analyzeGeometry(s.mesh);
-      expect(metrics.isOpenMesh).toBe(false);
+      expect(metrics.openEdges).toBe(s === hook ? 2 : 0);
+      expect(metrics.isOpenMesh).toBe(s === hook);
       expect(metrics.volumeCm3).toBeGreaterThan(0);
     }
 

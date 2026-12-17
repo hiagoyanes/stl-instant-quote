@@ -1164,10 +1164,11 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
               </div>
             )}
 
-            {metrics?.isOpenMesh && (
+            {metrics && (metrics.isOpenMesh || metrics.invertedNormals) && (
               <div className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#F59E0B]/50 bg-white px-2.5 py-1 text-[11px] font-medium text-[#B45309]">
                 <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{messages.viewer.openMeshWarning}</span>
+                <span>{[metrics.isOpenMesh && messages.viewer.meshStatus(metrics.openEdges),
+                  metrics.invertedNormals && messages.viewer.inverted].filter(Boolean).join(' · ')}</span>
               </div>
             )}
 

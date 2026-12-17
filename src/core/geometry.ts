@@ -17,6 +17,8 @@ export interface GeometryMetrics {
   };
   signedVolumeCm3: number;
   volumeCm3: number;
+  openEdges: number | null;
+  invertedNormals: boolean;
   isOpenMesh: boolean;
   surfaceAreaCm2: number;
   overhangAreaCm2: number;
@@ -30,7 +32,11 @@ export interface GeometryMetrics {
   triangleCount: number;
 }
 
-export function analyzeGeometry(mesh: ParsedStlMesh, scaleFactor = 1): GeometryMetrics {
+export function analyzeGeometry(
+  mesh: ParsedStlMesh,
+  scaleFactor = 1,
+  knownEdges?: number | null,
+): GeometryMetrics {
   const { positions, triangleCount } = mesh;
   const s = scaleFactor > 0 && Number.isFinite(scaleFactor) ? scaleFactor : 1;
 
@@ -119,7 +125,9 @@ export function analyzeGeometry(mesh: ParsedStlMesh, scaleFactor = 1): GeometryM
 
   const signedVolumeCm3 = signedVolumeMm3Six / 6000;
   const volumeCm3 = Math.abs(signedVolumeCm3);
-  const isOpenMesh = signedVolumeCm3 <= 0 || volumeCm3 < 1e-6;
+  const openEdges =
+    knownEdges === undefined ? countOpenEdges(positions, triangleCount, s) : knownEdges;
+  const isOpenMesh = openEdges !== null ? openEdges > 0 : volumeCm3 < 1e-6;
   const surfaceAreaCm2 = surfaceAreaMm2 / 100;
   const overhangAreaCm2 = overhangAreaMm2 / 100;
   const contactAreaCm2 = contactAreaMm2 / 100;
@@ -147,6 +155,8 @@ export function analyzeGeometry(mesh: ParsedStlMesh, scaleFactor = 1): GeometryM
     },
     signedVolumeCm3,
     volumeCm3,
+    openEdges,
+    invertedNormals: signedVolumeCm3 < 0,
     isOpenMesh,
     surfaceAreaCm2,
     overhangAreaCm2,
@@ -167,4 +177,45 @@ export function scaleSuggestions(maxDim: number) {
   if (maxDim < SUSPICIOUS_MIN_DIM_MM) factors.push(10);
   if (maxDim > SUSPICIOUS_MAX_DIM_MM) factors.push(0.001);
   return factors;
+}
+
+export function countOpenEdges(positions: Float32Array, triangleCount: number, scale = 1) {
+  if (triangleCount > 250_000) return null;
+  const vertices = new Map<string, number>();
+  const edges = new Map<number, number>();
+  const micron = (i: number) => Math.round(positions[i]! * scale * 1000);
+  function vertex(i: number) {
+    const key = `${micron(i)},${micron(i + 1)},${micron(i + 2)}`;
+    const id = vertices.get(key) ?? vertices.size;
+    vertices.set(key, id);
+    return id;
+  }
+  function edge(a: number, b: number) {
+    // At most 3 unique vertices per triangle, safely within integer precision.
+    const key = Math.min(a, b) * (triangleCount * 3) + Math.max(a, b);
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  for (let i = 0; i < triangleCount * 9; i += 9) {
+    const a = vertex(i),
+      b = vertex(i + 3),
+      c = vertex(i + 6);
+    edge(a, b);
+    edge(b, c);
+    edge(c, a);
+  }
+  let count = 0;
+  for (const uses of edges.values()) if (uses !== 2) count++;
+  return count;
+}
+
+type Dimensions = GeometryMetrics['dimensionsMm'];
+
+export function copiesPerBed(
+  { x, y, z }: Dimensions,
+  bed: Dimensions = BUILD_PLATE_MM,
+  gapMm = 10,
+) {
+  if (z > bed.z || gapMm < 0 || x <= 0 || y <= 0) return 0;
+  const fit = (size: number, part: number) => Math.floor((size + gapMm) / (part + gapMm));
+  return Math.max(fit(bed.x, x) * fit(bed.y, y), fit(bed.x, y) * fit(bed.y, x));
 }

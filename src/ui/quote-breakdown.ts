@@ -1,4 +1,4 @@
-import type { GeometryMetrics } from '../core/geometry';
+import { copiesPerBed, type GeometryMetrics } from '../core/geometry';
 import {
   calculateQuote,
   formatCurrency,
@@ -12,6 +12,7 @@ export interface DisplayQuoteBreakdown {
   /** Direct result from calculateQuote(metrics, params, config). */
   actual: QuoteBreakdown;
   /** Clamped integer quantity (1..999). */
+  capacity: number;
   quantity: number;
   /** Per-part base filament cost (excluding support delta). */
   filamentCents: number;
@@ -67,6 +68,7 @@ export function buildDisplayBreakdown(
 
   return {
     actual,
+    capacity: copiesPerBed(metrics.dimensionsMm),
     quantity,
     filamentCents,
     energyCents,
@@ -109,6 +111,7 @@ export function buildQuoteSummaryText(args: {
     `• ${t.overhangs}: ${metrics.overhangAreaPercent.toFixed(1)}%`,
     `• ${t.settings}: ${params.material} · ${params.infillPercent}% infill · ${params.layerHeightMm.toFixed(2)} mm`,
     `• ${t.massAndTime}: ${actual.massGrams.toFixed(1)} g · ${formatDurationHours(actual.printTimeHours)}`,
+    ...(quantity > 1 ? [messages.quote.batch(quantity, display.capacity)] : []),
     `• ${t.unitPrice}: ${unitFmt} ${actual.currency}`,
     `• ${t.totalPrice(quantity)}: ${totalFmt} ${actual.currency}${actual.minOrderApplied ? ` ${t.minOrderNote}` : ''}`,
     '',

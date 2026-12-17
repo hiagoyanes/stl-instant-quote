@@ -10,7 +10,7 @@ function makeMetrics(overrides: Partial<GeometryMetrics> = {}): GeometryMetrics 
     boundingBoxMm: { min: [0, 0, 0], max: [80, 36, 40] },
     signedVolumeCm3: 31.4,
     volumeCm3: 31.4,
-    isOpenMesh: false,
+    openEdges: 0, invertedNormals: false, isOpenMesh: false,
     surfaceAreaCm2: 118.2,
     overhangAreaCm2: 25.3,
     overhangAreaPercent: 21.4,

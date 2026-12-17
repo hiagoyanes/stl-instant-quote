@@ -160,7 +160,7 @@ export function prepareQuotePdfData(input: QuotePdfInput): PreparedQuotePdfData 
     { label: sanitizePdfText(pdf.material), value: sanitizePdfText(params.material) },
     { label: sanitizePdfText(pdf.infill), value: `${params.infillPercent}%` },
     { label: sanitizePdfText(pdf.layerHeight), value: `${params.layerHeightMm.toFixed(2)} mm` },
-    { label: sanitizePdfText(pdf.quantity), value: `${display.quantity}` },
+    { label: sanitizePdfText(pdf.quantity), value: display.quantity > 1 ? sanitizePdfText(q.batch(display.quantity, display.capacity)) : "1" },
     { label: sanitizePdfText(pdf.mass), value: `${actual.massGrams.toFixed(1)} g` },
     { label: sanitizePdfText(pdf.estTime), value: formatDurationHours(actual.printTimeHours) },
   ];

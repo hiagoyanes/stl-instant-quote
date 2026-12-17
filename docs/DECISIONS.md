@@ -51,3 +51,6 @@
 
 ## D-009 — Offline e orçamento de entrada
 O precache inclui Inter e JetBrains Mono locais. A CSP limita scripts, fontes e formulários à própria origem. O primeiro acesso exige rede até a instalação do service worker. Com Three.js separado, a entrada mediu 250.514 bytes gzip. O build soma cada chunk JS inicial e suas importações estáticas uma vez e falha acima de 265 KiB (271.360 bytes), com cerca de 8% de margem. Workers e imports dinâmicos ficam fora da soma.
+
+## D-010 — Topologia e lotes
+A análise solda vértices em uma grade de 1 µm e limita a contagem a 250 mil triângulos. O contrato do consultor mantém isOpenMesh. O lote estima uma grade de caixas XY com 10 mm entre cópias e giro uniforme de 90°. Não altera preços nem simula encaixe de contornos.

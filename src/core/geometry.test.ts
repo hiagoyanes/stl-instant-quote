@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeGeometry, scaleSuggestions } from './geometry';
+import { analyzeGeometry, copiesPerBed, scaleSuggestions } from './geometry';
 import type { ParsedStlMesh } from './stl-parser';
 
 function makeBoxMesh(
@@ -66,16 +66,17 @@ describe('analyzeGeometry', () => {
     expect(metrics.surfaceAreaCm2).toBeCloseTo(6.0, 5);
     expect(metrics.contactAreaCm2).toBeCloseTo(1.0, 5);
     expect(metrics.overhangAreaPercent).toBeCloseTo(0, 5);
+    expect(metrics.openEdges).toBe(0);
     expect(metrics.isOpenMesh).toBe(false);
     expect(metrics.exceedsBuildPlate).toBe(false);
     expect(metrics.scaleWarning).toBe('too_small');
   });
 
-  it('flags inverted normals as open mesh while preserving positive volume via Math.abs', () => {
+  it('distinguishes inverted normals from open mesh while preserving positive volume via Math.abs', () => {
     const invertedCube = makeBoxMesh(0, 0, 0, 10, 10, 10, true);
     const metrics = analyzeGeometry(invertedCube);
 
-    expect(metrics.isOpenMesh).toBe(true);
+    expect(metrics).toMatchObject({openEdges: 0, invertedNormals: true, isOpenMesh: false});
     expect(metrics.signedVolumeCm3).toBeCloseTo(-1.0, 5);
     expect(metrics.volumeCm3).toBeCloseTo(1.0, 5);
   });
@@ -130,4 +131,21 @@ it('offers conversions at strict dimension thresholds', () => {
   expect(scaleSuggestions(5)).toEqual([10]);
   expect(scaleSuggestions(12)).toEqual([]);
   expect(scaleSuggestions(1001)).toEqual([0.001]);
+});
+
+it('counts missing face boundaries and skips large meshes', () => {
+  const cube = makeBoxMesh(0,0,0,10,10,10);
+  expect(analyzeGeometry({...cube, positions: cube.positions.slice(18), triangleCount: 10}))
+    .toMatchObject({openEdges: 4, isOpenMesh: true});
+  expect(analyzeGeometry({...cube, positions: new Float32Array(250001 * 9), triangleCount: 250001}).openEdges).toBeNull();
+});
+
+it('fits exact limits, spacing, rotated footprints and bed height', () => {
+  const bed = {x: 210, y: 100, z: 80};
+  expect(copiesPerBed(bed, bed)).toBe(1);
+  expect(copiesPerBed({...bed, z:81}, bed)).toBe(0);
+  expect(copiesPerBed({...bed, x:211}, bed)).toBe(0);
+  expect(copiesPerBed({...bed, x:100}, bed)).toBe(2);
+  expect(copiesPerBed({...bed, x:100}, bed, 11)).toBe(1);
+  expect(copiesPerBed({x:100,y:210,z:80},bed)).toBe(1);
 });

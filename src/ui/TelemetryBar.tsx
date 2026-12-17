@@ -99,6 +99,10 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
           </dd>
         </div>
       </dl>
+      {metrics && <p className="mt-2 text-xs text-[#475569]">
+        {messages.viewer.meshStatus(metrics.openEdges)}
+        {metrics.invertedNormals && ` · ${messages.viewer.inverted}`}
+      </p>}
     </section>
   );
 }

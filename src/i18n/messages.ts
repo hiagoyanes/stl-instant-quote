@@ -66,7 +66,8 @@ export interface Messages {
     overhangSurcharge: (percent: string, amount: string) => string;
     overhangSurchargeShort: (percent: string, amount: string) => string;
     overhangInfoOnly: (percent: string) => string;
-    openMeshWarning: string;
+    meshStatus: (edges: number | null) => string;
+    inverted: string;
     exceedsBuildPlateWarning: string;
     scaleTooSmall: string;
     scaleTooLarge: string;
@@ -125,6 +126,7 @@ export interface Messages {
     appliedAiInfillLabel: string;
     appliedAiInfillChip: (infill: number) => string;
     layerHeight: string;
+    batch: (units: number, capacity: number) => string;
     quantity: string;
     decreaseQty: string;
     increaseQty: string;
@@ -316,7 +318,8 @@ const EN_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} support surcharge`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · below 15% support threshold`,
-    openMeshWarning: 'Open mesh — approximate estimate',
+    meshStatus: n => n === null ? 'Edge check skipped (>250k triangles)' : n ? `Open mesh · ${n} open edges` : 'Closed mesh',
+    inverted: 'Inverted normals',
     exceedsBuildPlateWarning: 'Exceeds 220 × 220 × 250 mm build plate',
     scaleTooSmall: 'Part is smaller than 12 mm. Check units?',
     scaleTooLarge: 'Part exceeds 1000 mm. Check units?',
@@ -388,6 +391,7 @@ const EN_MESSAGES: Messages = {
     appliedAiInfillLabel: 'APPLIED VALUE',
     appliedAiInfillChip: (infill) => `${infill}% (AI)`,
     layerHeight: 'Layer height',
+    batch: (n, c) => c ? `${n} units · ${Math.ceil(n/c)} bed${n > c ? 's' : ''} (${c}/bed)` : 'Part exceeds bed size',
     quantity: 'Quantity',
     decreaseQty: 'Decrease quantity',
     increaseQty: 'Increase quantity',
@@ -604,7 +608,8 @@ const PT_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} de suporte`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · abaixo do limite de 15% para suporte`,
-    openMeshWarning: 'Malha aberta — estimativa aproximada',
+    meshStatus: n => n === null ? 'Arestas não verificadas (>250 mil triângulos)' : n ? `Malha aberta · ${n} arestas abertas` : 'Malha fechada',
+    inverted: 'Normais invertidas',
     exceedsBuildPlateWarning: 'Excede a mesa de 220 × 220 × 250 mm',
     scaleTooSmall: 'Peça menor que 12 mm. Conferir escala?',
     scaleTooLarge: 'Peça maior que 1000 mm. Conferir escala?',
@@ -676,6 +681,7 @@ const PT_MESSAGES: Messages = {
     appliedAiInfillLabel: 'VALOR APLICADO',
     appliedAiInfillChip: (infill) => `${infill}% (IA)`,
     layerHeight: 'Camada',
+    batch: (n, c) => c ? `${n} peças · ${Math.ceil(n/c)} mesa${n > c ? 's' : ''} (${c}/mesa)` : 'Peça maior que a mesa',
     quantity: 'Quantidade',
     decreaseQty: 'Diminuir quantidade',
     increaseQty: 'Aumentar quantidade',
