@@ -1,6 +1,9 @@
+import { SaxesParser, type SaxesTagNS } from 'saxes';
 import { MAX_STL_FILE_BYTES, StlParseError, type ParsedStlMesh } from '../core/stl-parser';
 
 export const MAX_3MF_UNCOMPRESSED_BYTES = 64 * 1024 * 1024; // 64 MB ZIP-bomb guard
+export const MAX_3MF_ENTRIES = 1000;
+export const MAX_3MF_COMPRESSION_RATIO = 100;
 const MAX_COMPONENT_DEPTH = 16;
 
 interface ZipEntryMeta {
@@ -29,6 +32,7 @@ interface ObjectDef {
 }
 
 interface BuildItem {
+  printable: boolean;
   objectId: string;
   path: string | null;
   transform: Mat3x4;
@@ -90,15 +94,31 @@ function normalizeZipPath(path: string): string {
 
 function multiplyRowAffine(local: Mat3x4, parent: Mat3x4): Mat3x4 {
   // v' = (v * local) * parent
-  const a00 = local[0], a01 = local[1], a02 = local[2];
-  const a10 = local[3], a11 = local[4], a12 = local[5];
-  const a20 = local[6], a21 = local[7], a22 = local[8];
-  const a30 = local[9], a31 = local[10], a32 = local[11];
+  const a00 = local[0],
+    a01 = local[1],
+    a02 = local[2];
+  const a10 = local[3],
+    a11 = local[4],
+    a12 = local[5];
+  const a20 = local[6],
+    a21 = local[7],
+    a22 = local[8];
+  const a30 = local[9],
+    a31 = local[10],
+    a32 = local[11];
 
-  const b00 = parent[0], b01 = parent[1], b02 = parent[2];
-  const b10 = parent[3], b11 = parent[4], b12 = parent[5];
-  const b20 = parent[6], b21 = parent[7], b22 = parent[8];
-  const b30 = parent[9], b31 = parent[10], b32 = parent[11];
+  const b00 = parent[0],
+    b01 = parent[1],
+    b02 = parent[2];
+  const b10 = parent[3],
+    b11 = parent[4],
+    b12 = parent[5];
+  const b20 = parent[6],
+    b21 = parent[7],
+    b22 = parent[8];
+  const b30 = parent[9],
+    b31 = parent[10],
+    b32 = parent[11];
 
   return [
     a00 * b00 + a01 * b10 + a02 * b20,
@@ -123,13 +143,21 @@ function parseTransformAttr(raw: string | undefined): Mat3x4 {
   if (!raw) return IDENTITY_MATRIX;
   const parts = raw.trim().split(/\s+/).map(Number);
   if (parts.length !== 12 || parts.some((n) => !Number.isFinite(n))) {
-    return IDENTITY_MATRIX;
+    invalid('Invalid transform');
   }
   return [
-    parts[0]!, parts[1]!, parts[2]!,
-    parts[3]!, parts[4]!, parts[5]!,
-    parts[6]!, parts[7]!, parts[8]!,
-    parts[9]!, parts[10]!, parts[11]!,
+    parts[0]!,
+    parts[1]!,
+    parts[2]!,
+    parts[3]!,
+    parts[4]!,
+    parts[5]!,
+    parts[6]!,
+    parts[7]!,
+    parts[8]!,
+    parts[9]!,
+    parts[10]!,
+    parts[11]!,
   ];
 }
 
@@ -165,11 +193,14 @@ function parseZipCentralDirectory(buffer: ArrayBuffer): Map<string, ZipEntryMeta
   const cdSize = view.getUint32(eocdOffset + 12, true);
   const cdOffset = view.getUint32(eocdOffset + 16, true);
 
-  if (cdOffset + cdSize > len) {
+  if (entryCount > MAX_3MF_ENTRIES) invalid('Too many ZIP entries');
+  let expanded = 0,
+    compressed = 0;
+  if (cdOffset + cdSize !== eocdOffset) {
     throw new StlParseError('TRUNCATED_FILE', '3MF ZIP central directory is truncated.');
   }
 
-  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const decoder = new TextDecoder('utf-8', { fatal: true });
   const entries = new Map<string, ZipEntryMeta>();
   let cursor = cdOffset;
 
@@ -197,7 +228,34 @@ function parseZipCentralDirectory(buffer: ArrayBuffer): Map<string, ZipEntryMeta
     }
 
     const rawName = decoder.decode(bytes.subarray(nameStart, nameEnd));
-    const normalizedName = normalizeZipPath(rawName);
+    if (
+      !rawName ||
+      rawName.startsWith('/') ||
+      rawName.includes('\\') ||
+      rawName.includes('\0') ||
+      rawName.split('/').some((segment) => segment === '.' || segment === '..')
+    )
+      invalid('Unsafe ZIP path');
+    if (entries.has(rawName.toLowerCase())) invalid('Duplicate ZIP entry');
+    expanded += uncompressedSize;
+    compressed += compressedSize;
+    if (
+      uncompressedSize > compressedSize * MAX_3MF_COMPRESSION_RATIO ||
+      expanded > MAX_3MF_UNCOMPRESSED_BYTES
+    )
+      invalid('ZIP size or compression ratio exceeded');
+    const off = localHeaderOffset;
+    if (
+      off + 30 > cdOffset ||
+      view.getUint32(off, true) !== 0x04034b50 ||
+      view.getUint16(off + 8, true) !== compressionMethod ||
+      view.getUint16(off + 26, true) !== fileNameLen ||
+      off + 30 + fileNameLen + view.getUint16(off + 28, true) + compressedSize > cdOffset ||
+      decoder.decode(bytes.subarray(off + 30, off + 30 + fileNameLen)) !== rawName ||
+      (compressionMethod === 0 && compressedSize !== uncompressedSize)
+    )
+      invalid('Inconsistent ZIP header');
+    const normalizedName = rawName;
     entries.set(normalizedName.toLowerCase(), {
       fileName: normalizedName,
       compressionMethod,
@@ -209,6 +267,12 @@ function parseZipCentralDirectory(buffer: ArrayBuffer): Map<string, ZipEntryMeta
     cursor = nameEnd + extraLen + commentLen;
   }
 
+  if (
+    cursor !== eocdOffset ||
+    expanded > compressed * MAX_3MF_COMPRESSION_RATIO ||
+    expanded > len * MAX_3MF_COMPRESSION_RATIO
+  )
+    invalid('Invalid ZIP directory or compression ratio');
   return entries;
 }
 
@@ -223,17 +287,10 @@ async function decompressRawDeflate(
     );
   }
 
-  const stream = new DecompressionStream('deflate-raw');
-  const writer = stream.writable.getWriter();
-  const reader = stream.readable.getReader();
-
-  const writePromise = (async () => {
-    const copy = new Uint8Array(compressed.byteLength);
-    copy.set(compressed);
-    await writer.write(copy);
-    await writer.close();
-  })();
-
+  const reader = new Blob([new Uint8Array(compressed)])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'))
+    .getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
 
@@ -252,7 +309,6 @@ async function decompressRawDeflate(
       }
       chunks.push(value);
     }
-    await writePromise;
   } catch (error) {
     if (error instanceof StlParseError) throw error;
     throw new StlParseError('INVALID_FORMAT', 'Failed to decompress 3MF entry.');
@@ -305,7 +361,7 @@ async function extractEntryText(
   if (entry.compressionMethod === 0) {
     uncompressed = rawSlice;
   } else if (entry.compressionMethod === 8) {
-    uncompressed = await decompressRawDeflate(rawSlice, budget.remainingBytes);
+    uncompressed = await decompressRawDeflate(rawSlice, entry.uncompressedSize);
   } else {
     throw new StlParseError(
       'INVALID_FORMAT',
@@ -313,6 +369,7 @@ async function extractEntryText(
     );
   }
 
+  if (uncompressed.byteLength !== entry.uncompressedSize) invalid('ZIP size mismatch');
   budget.remainingBytes -= uncompressed.byteLength;
   if (budget.remainingBytes < 0) {
     throw new StlParseError(
@@ -321,172 +378,205 @@ async function extractEntryText(
     );
   }
 
-  return new TextDecoder('utf-8', { fatal: false }).decode(uncompressed);
+  return new TextDecoder('utf-8', { fatal: true }).decode(uncompressed);
 }
 
-const ATTR_RE = /([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-
-function readAttributes(attrSegment: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  ATTR_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = ATTR_RE.exec(attrSegment)) !== null) {
-    const key = match[1]!;
-    const value = match[2] ?? match[3] ?? '';
-    attrs[key.toLowerCase()] = value;
-  }
-  return attrs;
+function invalid(reason: string): never {
+  throw new StlParseError('INVALID_FORMAT', reason);
 }
 
-function getLocalTagName(rawTag: string): string {
-  const colonIdx = rawTag.indexOf(':');
-  return (colonIdx >= 0 ? rawTag.slice(colonIdx + 1) : rawTag).toLowerCase();
+const core = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
+const production = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
+const supported = new Set([
+  core,
+  production,
+  'http://schemas.microsoft.com/3dmanufacturing/material/2015/02',
+]);
+
+function readXml(xml: string, open: (tag: SaxesTagNS) => void, close?: (tag: SaxesTagNS) => void) {
+  const parser = new SaxesParser({ xmlns: true });
+  let depth = 0;
+  parser.on('doctype', () => invalid('DOCTYPE is forbidden'));
+  parser.on('error', () => invalid('Malformed XML'));
+  parser.on('opentag', (tag) => {
+    if (++depth > 64) invalid('XML depth exceeds 64');
+    open(tag);
+  });
+  parser.on('closetag', (tag) => {
+    close?.(tag);
+    depth--;
+  });
+  parser.write(xml).close();
 }
 
-function getAttrByLocalName(attrs: Record<string, string>, localName: string): string | undefined {
-  if (attrs[localName] !== undefined) return attrs[localName];
-  const suffix = `:${localName}`;
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.endsWith(suffix)) return v;
-  }
-  return undefined;
-}
-
-function findPrimaryModelPathFromRels(relsXml: string): string | null {
-  const tagRe = /<([a-zA-Z0-9_:-]+)\b([^>]*)\/?>/g;
-  let match: RegExpExecArray | null;
-  while ((match = tagRe.exec(relsXml)) !== null) {
-    const tag = getLocalTagName(match[1]!);
-    if (tag !== 'relationship') continue;
-    const attrs = readAttributes(match[2] ?? '');
-    const type = attrs.type ?? '';
-    const target = attrs.target;
-    if (target && type.toLowerCase().includes('/3dmodel')) {
-      return normalizeZipPath(target);
+function findPrimaryModelPathFromRels(xml: string): string | null {
+  let path: string | null = null;
+  readXml(xml, ({ local, attributes: a }) => {
+    if (local === 'Relationship' && a.Type?.value.endsWith('/3dmodel') && a.Target) {
+      path = normalizeZipPath(a.Target.value);
     }
-  }
-  return null;
+  });
+  return path;
 }
 
-function parseModelXml(xml: string): ModelDocument {
-  let unitScaleMm = 1;
-  const objects = new Map<string, ObjectDef>();
-  const buildItems: BuildItem[] = [];
+interface Limits {
+  vertices: number;
+  triangles: number;
+  objects: number;
+  refs: number;
+}
 
-  let currentObject: ObjectDef | null = null;
-  let currentMesh: RawMeshData | null = null;
-  let insideBuild = false;
-
-  const tagRe = /<(\/?)([a-zA-Z0-9_:-]+)([^>]*)>/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = tagRe.exec(xml)) !== null) {
-    const isClosing = match[1] === '/';
-    const tagName = getLocalTagName(match[2]!);
-    const attrSegment = match[3] ?? '';
-    const isSelfClosing = attrSegment.trimEnd().endsWith('/');
-
-    if (isClosing) {
-      if (tagName === 'mesh') {
-        currentMesh = null;
-      } else if (tagName === 'object') {
-        currentObject = null;
-        currentMesh = null;
-      } else if (tagName === 'build') {
-        insideBuild = false;
-      }
-      continue;
-    }
-
-    if (tagName === 'model') {
-      const attrs = readAttributes(attrSegment);
-      const unitKey = (attrs.unit ?? 'millimeter').trim().toLowerCase();
-      unitScaleMm = UNIT_TO_MM[unitKey] ?? 1;
-      continue;
-    }
-
-    if (tagName === 'object') {
-      const attrs = readAttributes(attrSegment);
-      const id = attrs.id;
-      if (id) {
-        const obj: ObjectDef = { id, components: [] };
-        objects.set(id, obj);
-        if (!isSelfClosing) {
-          currentObject = obj;
+function parseModelXml(xml: string, limits: Limits): ModelDocument {
+  const doc: ModelDocument = { objects: new Map(), buildItems: [], unitScaleMm: 1 };
+  let obj: ObjectDef | undefined;
+  let mesh: RawMeshData | undefined;
+  readXml(
+    xml,
+    ({ local, uri, attributes: a, ns }) => {
+      if (uri && uri !== core) return;
+      const attr = (key: string) => a[key]?.value.trim() || invalid('Missing ' + key);
+      const number = (key: string) => {
+        const value = Number(attr(key));
+        if (!Number.isFinite(value)) invalid('Invalid number');
+        return value;
+      };
+      switch (local) {
+        case 'model': {
+          for (const prefix of a.requiredextensions?.value.trim().split(/\s+/) ?? []) {
+            if (prefix && !supported.has(ns[prefix] ?? '')) {
+              throw new StlParseError(
+                'UNSUPPORTED_EXTENSION',
+                'Unsupported required 3MF extension: ' + prefix,
+              );
+            }
+          }
+          const unit = a.unit?.value.toLowerCase() ?? 'millimeter';
+          if (!Object.hasOwn(UNIT_TO_MM, unit)) invalid('Unknown model unit');
+          doc.unitScaleMm = UNIT_TO_MM[unit]!;
+          break;
+        }
+        case 'object': {
+          const id = attr('id');
+          if (++limits.objects > 10000 || obj || doc.objects.has(id))
+            invalid('Invalid object count or ID');
+          obj = { id, components: [] };
+          doc.objects.set(id, obj);
+          break;
+        }
+        case 'mesh':
+          if (!obj || obj.mesh) invalid('Invalid mesh');
+          obj.mesh = mesh = { vertices: [], triangles: [] };
+          break;
+        case 'vertex':
+          if (!mesh || ++limits.vertices > 1000000) invalid('Invalid vertex count');
+          mesh.vertices.push(number('x'), number('y'), number('z'));
+          break;
+        case 'triangle': {
+          if (!mesh || ++limits.triangles > 500000) invalid('Invalid triangle count');
+          for (const key of ['v1', 'v2', 'v3']) {
+            const i = number(key);
+            if (!Number.isInteger(i) || i < 0 || i >= mesh.vertices.length / 3)
+              invalid('Invalid triangle index');
+            mesh.triangles.push(i);
+          }
+          break;
+        }
+        case 'component':
+        case 'item': {
+          if (++limits.refs > 50000) invalid('Too many references');
+          const path = Object.values(a).find(
+            (v) => v.local === 'path' && (v.uri === production || !v.uri),
+          )?.value;
+          const ref = {
+            objectId: attr('objectid'),
+            path: path ?? null,
+            transform: parseTransformAttr(a.transform?.value),
+          };
+          if (local === 'item') {
+            doc.buildItems.push({
+              ...ref,
+              printable: !['0', 'false'].includes(a.printable?.value.trim().toLowerCase() ?? ''),
+            });
+          } else {
+            if (!obj) invalid('Component without object');
+            obj.components.push(ref);
+          }
         }
       }
-      continue;
-    }
+    },
+    ({ local, uri }) => {
+      if (uri && uri !== core) return;
+      if (local === 'object') obj = undefined;
+      if (local === 'mesh') mesh = undefined;
+    },
+  );
+  return doc;
+}
 
-    if (tagName === 'mesh' && currentObject) {
-      const meshData: RawMeshData = { vertices: [], triangles: [] };
-      currentObject.mesh = meshData;
-      if (!isSelfClosing) {
-        currentMesh = meshData;
+interface PlateInfo {
+  id: string;
+  name: string;
+  instances: { objectId: string; instanceId: number }[];
+}
+export interface ExtractedPlate extends PlateInfo {
+  mesh: ParsedStlMesh;
+}
+
+function readSettings(xml: string) {
+  const plates: PlateInfo[] = [];
+  const excluded = new Set<string>();
+  let owner = '';
+  let plate: PlateInfo | undefined;
+  let instance: PlateInfo['instances'][number] | undefined;
+  let count = 0;
+  readXml(
+    xml,
+    ({ local, attributes: a }) => {
+      if (local === 'object') owner = a.id?.value ?? '';
+      if (local === 'part') {
+        const subtype = a.subtype?.value;
+        if (subtype === 'negative_part') {
+          throw new StlParseError('NEGATIVE_PART', 'Negative part: export STL with cuts applied.');
+        }
+        if (subtype && subtype !== 'normal_part') excluded.add(owner + ':' + a.id?.value);
       }
-      continue;
-    }
-
-    if (tagName === 'vertex' && currentMesh) {
-      const attrs = readAttributes(attrSegment);
-      const x = Number(attrs.x);
-      const y = Number(attrs.y);
-      const z = Number(attrs.z);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-        throw new StlParseError('INVALID_FORMAT', '3MF model contains non-finite vertex coordinates.');
+      if (local === 'plate') {
+        if (plates.length >= 1000) invalid('Too many plates');
+        plate = { id: String(plates.length + 1), name: '', instances: [] };
+        plates.push(plate);
       }
-      currentMesh.vertices.push(x, y, z);
-      continue;
-    }
-
-    if (tagName === 'triangle' && currentMesh) {
-      const attrs = readAttributes(attrSegment);
-      const v1 = Number.parseInt(attrs.v1 ?? '', 10);
-      const v2 = Number.parseInt(attrs.v2 ?? '', 10);
-      const v3 = Number.parseInt(attrs.v3 ?? '', 10);
-      if (!Number.isInteger(v1) || !Number.isInteger(v2) || !Number.isInteger(v3)) {
-        throw new StlParseError('INVALID_FORMAT', '3MF model contains invalid triangle indices.');
+      if (!plate) return;
+      if (local === 'model_instance') {
+        if (++count > 50000) invalid('Too many instances');
+        instance = { objectId: '', instanceId: 0 };
+        plate.instances.push(instance);
       }
-      currentMesh.triangles.push(v1, v2, v3);
-      continue;
-    }
-
-    if (tagName === 'component' && currentObject) {
-      const attrs = readAttributes(attrSegment);
-      const objectId = attrs.objectid;
-      if (objectId) {
-        const rawPath = getAttrByLocalName(attrs, 'path');
-        currentObject.components.push({
-          objectId,
-          path: rawPath ? normalizeZipPath(rawPath) : null,
-          transform: parseTransformAttr(attrs.transform),
-        });
+      if (local !== 'metadata') return;
+      const value = a.value?.value ?? '';
+      switch (a.key?.value) {
+        case 'plater_id':
+        case 'plate_id':
+          plate.id = value;
+          break;
+        case 'plater_name':
+        case 'plate_name':
+          plate.name = value;
+          break;
+        case 'object_id':
+          if (instance) instance.objectId = value;
+          break;
+        case 'instance_id':
+          if (instance) instance.instanceId = Number(value);
+          break;
       }
-      continue;
-    }
-
-    if (tagName === 'build') {
-      if (!isSelfClosing) {
-        insideBuild = true;
-      }
-      continue;
-    }
-
-    if (tagName === 'item' && insideBuild) {
-      const attrs = readAttributes(attrSegment);
-      const objectId = attrs.objectid;
-      if (objectId) {
-        const rawPath = getAttrByLocalName(attrs, 'path');
-        buildItems.push({
-          objectId,
-          path: rawPath ? normalizeZipPath(rawPath) : null,
-          transform: parseTransformAttr(attrs.transform),
-        });
-      }
-    }
-  }
-
-  return { unitScaleMm, objects, buildItems };
+    },
+    ({ local }) => {
+      if (local === 'object') owner = '';
+      if (local === 'plate') plate = undefined;
+      if (local === 'model_instance') instance = undefined;
+    },
+  );
+  return { plates, excluded };
 }
 
 function writeFaceNormal(
@@ -539,7 +629,9 @@ function writeFaceNormal(
  * Pure TypeScript 3MF parser (Core 1.2 + Production Extension external object paths).
  * Outputs flat Z-up millimeter Float32Array buffers compatible with ParsedStlMesh & analyzeGeometry().
  */
-export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
+export async function parse3mf(
+  buffer: ArrayBuffer,
+): Promise<ParsedStlMesh & { plates: ExtractedPlate[] }> {
   if (buffer.byteLength === 0) {
     throw new StlParseError('EMPTY_FILE', '3MF file is empty.');
   }
@@ -581,6 +673,11 @@ export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
     throw new StlParseError('INVALID_FORMAT', '3MF archive contains no .model geometry file.');
   }
 
+  const limits = { vertices: 0, triangles: 0, objects: 0, refs: 0 };
+  const settings = entries.get('metadata/model_settings.config');
+  const { plates: plans, excluded } = readSettings(
+    settings ? await extractEntryText(buffer, settings, budget) : '<config/>',
+  );
   const modelCache = new Map<string, ModelDocument>();
 
   const loadModel = async (path: string): Promise<ModelDocument | null> => {
@@ -590,7 +687,7 @@ export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
     const entry = entries.get(key);
     if (!entry) return null;
     const xml = await extractEntryText(buffer, entry, budget);
-    const doc = parseModelXml(xml);
+    const doc = parseModelXml(xml, limits);
     modelCache.set(key, doc);
     return doc;
   };
@@ -607,7 +704,10 @@ export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
     unitScaleMm: number;
   }
 
-  const instances: EmittedInstance[] = [];
+  let instances: EmittedInstance[] = [];
+  const active = new Set<ObjectDef>();
+  let visits = 0,
+    emitted = 0;
 
   const collectObject = async (
     docPath: string,
@@ -615,13 +715,17 @@ export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
     worldTransform: Mat3x4,
     depth: number,
   ): Promise<void> => {
-    if (depth > MAX_COMPONENT_DEPTH) return;
+    if (depth > MAX_COMPONENT_DEPTH || ++visits > 50000) invalid('Component limit exceeded');
     const doc = await loadModel(docPath);
-    if (!doc) return;
+    if (!doc) invalid('Missing model');
     const obj = doc.objects.get(objectId);
-    if (!obj) return;
+    if (!obj) invalid('Missing object');
+    if (active.has(obj)) invalid('Component cycle');
+    active.add(obj);
 
     if (obj.mesh && obj.mesh.triangles.length > 0) {
+      emitted += obj.mesh.triangles.length / 3;
+      if (emitted > 500000) invalid('Too many expanded triangles');
       instances.push({
         mesh: obj.mesh,
         transform: worldTransform,
@@ -630,110 +734,146 @@ export async function parse3mf(buffer: ArrayBuffer): Promise<ParsedStlMesh> {
     }
 
     for (const comp of obj.components) {
+      if (excluded.has(obj.id + ':' + comp.objectId)) continue;
       const targetPath = comp.path ?? docPath;
       const combined = multiplyRowAffine(comp.transform, worldTransform);
       await collectObject(targetPath, comp.objectId, combined, depth + 1);
     }
+    active.delete(obj);
   };
 
-  if (rootDoc.buildItems.length > 0) {
-    for (const item of rootDoc.buildItems) {
-      const targetPath = item.path ?? primaryPath;
-      await collectObject(targetPath, item.objectId, item.transform, 0);
+  const byObject = new Map<string, BuildItem[]>();
+  const fallback: PlateInfo = { id: '1', name: '', instances: [] };
+  // Preserve support for resource-only models, without reviving non-printable items.
+  if (!rootDoc.buildItems.length) {
+    for (const objectId of rootDoc.objects.keys()) {
+      rootDoc.buildItems.push({
+        objectId,
+        path: null,
+        transform: IDENTITY_MATRIX,
+        printable: true,
+      });
     }
-  } else {
-    for (const obj of rootDoc.objects.values()) {
-      await collectObject(primaryPath, obj.id, IDENTITY_MATRIX, 0);
-    }
   }
-
-  let totalTriangles = 0;
-  for (const inst of instances) {
-    totalTriangles += Math.floor(inst.mesh.triangles.length / 3);
+  for (const item of rootDoc.buildItems) {
+    const items = byObject.get(item.objectId) ?? [];
+    fallback.instances.push({ objectId: item.objectId, instanceId: items.length });
+    items.push(item);
+    byObject.set(item.objectId, items);
   }
-
-  if (totalTriangles === 0) {
-    throw new StlParseError('ZERO_TRIANGLES', '3MF model contains 0 triangles.');
-  }
-
-  const positions = new Float32Array(totalTriangles * 9);
-  const normals = new Float32Array(totalTriangles * 9);
-  let triOut = 0;
-
-  for (const inst of instances) {
-    const { vertices, triangles } = inst.mesh;
-    const vertexCount = Math.floor(vertices.length / 3);
-    const m = inst.transform;
-    const s = inst.unitScaleMm;
-
-    // Detect negative determinant (mirrored transform) to preserve outward triangle winding
-    const det =
-      m[0] * (m[4] * m[8] - m[5] * m[7]) -
-      m[1] * (m[3] * m[8] - m[5] * m[6]) +
-      m[2] * (m[3] * m[7] - m[4] * m[6]);
-    const flipWinding = det < 0;
-
-    for (let i = 0; i + 2 < triangles.length; i += 3) {
-      const i0 = triangles[i]!;
-      const i1 = flipWinding ? triangles[i + 2]! : triangles[i + 1]!;
-      const i2 = flipWinding ? triangles[i + 1]! : triangles[i + 2]!;
-
+  if (!plans.some((plan) => plan.instances.length)) plans.push(fallback);
+  const plates: ExtractedPlate[] = [];
+  for (const plan of plans) {
+    instances = [];
+    for (const ref of plan.instances) {
+      const item = byObject.get(ref.objectId)?.[ref.instanceId];
+      if (!item) invalid('Unknown plate instance');
       if (
-        i0 < 0 || i0 >= vertexCount ||
-        i1 < 0 || i1 >= vertexCount ||
-        i2 < 0 || i2 >= vertexCount
-      ) {
-        continue;
-      }
-
-      const v0x = vertices[i0 * 3]!;
-      const v0y = vertices[i0 * 3 + 1]!;
-      const v0z = vertices[i0 * 3 + 2]!;
-
-      const v1x = vertices[i1 * 3]!;
-      const v1y = vertices[i1 * 3 + 1]!;
-      const v1z = vertices[i1 * 3 + 2]!;
-
-      const v2x = vertices[i2 * 3]!;
-      const v2y = vertices[i2 * 3 + 1]!;
-      const v2z = vertices[i2 * 3 + 2]!;
-
-      const x0 = (v0x * m[0] + v0y * m[3] + v0z * m[6] + m[9]) * s;
-      const y0 = (v0x * m[1] + v0y * m[4] + v0z * m[7] + m[10]) * s;
-      const z0 = (v0x * m[2] + v0y * m[5] + v0z * m[8] + m[11]) * s;
-
-      const x1 = (v1x * m[0] + v1y * m[3] + v1z * m[6] + m[9]) * s;
-      const y1 = (v1x * m[1] + v1y * m[4] + v1z * m[7] + m[10]) * s;
-      const z1 = (v1x * m[2] + v1y * m[5] + v1z * m[8] + m[11]) * s;
-
-      const x2 = (v2x * m[0] + v2y * m[3] + v2z * m[6] + m[9]) * s;
-      const y2 = (v2x * m[1] + v2y * m[4] + v2z * m[7] + m[10]) * s;
-      const z2 = (v2x * m[2] + v2y * m[5] + v2z * m[8] + m[11]) * s;
-
-      const out = triOut * 9;
-      positions[out] = x0;
-      positions[out + 1] = y0;
-      positions[out + 2] = z0;
-      positions[out + 3] = x1;
-      positions[out + 4] = y1;
-      positions[out + 5] = z1;
-      positions[out + 6] = x2;
-      positions[out + 7] = y2;
-      positions[out + 8] = z2;
-
-      writeFaceNormal(normals, out, x0, y0, z0, x1, y1, z1, x2, y2, z2);
-      triOut++;
+        item.printable &&
+        !excluded.has(':' + item.objectId) &&
+        !excluded.has(item.objectId + ':' + item.objectId)
+      )
+        await collectObject(item.path ?? primaryPath, item.objectId, item.transform, 0);
     }
+    if (instances.length) plates.push({ ...plan, mesh: flatten(instances) });
   }
+  if (!plates.length) throw new StlParseError('ZERO_TRIANGLES', 'No printable triangles');
+  return { ...plates[0]!.mesh, plates };
 
-  if (triOut === 0) {
-    throw new StlParseError('ZERO_TRIANGLES', '3MF model contains 0 valid triangles.');
+  function flatten(instances: EmittedInstance[]): ParsedStlMesh {
+    let totalTriangles = 0;
+    for (const inst of instances) {
+      totalTriangles += Math.floor(inst.mesh.triangles.length / 3);
+    }
+
+    if (totalTriangles === 0) {
+      throw new StlParseError('ZERO_TRIANGLES', '3MF model contains 0 triangles.');
+    }
+
+    const positions = new Float32Array(totalTriangles * 9);
+    const normals = new Float32Array(totalTriangles * 9);
+    let triOut = 0;
+
+    for (const inst of instances) {
+      const { vertices, triangles } = inst.mesh;
+      const vertexCount = Math.floor(vertices.length / 3);
+      const m = inst.transform;
+      const s = inst.unitScaleMm;
+
+      // Detect negative determinant (mirrored transform) to preserve outward triangle winding
+      const det =
+        m[0] * (m[4] * m[8] - m[5] * m[7]) -
+        m[1] * (m[3] * m[8] - m[5] * m[6]) +
+        m[2] * (m[3] * m[7] - m[4] * m[6]);
+      const flipWinding = det < 0;
+
+      for (let i = 0; i + 2 < triangles.length; i += 3) {
+        const i0 = triangles[i]!;
+        const i1 = flipWinding ? triangles[i + 2]! : triangles[i + 1]!;
+        const i2 = flipWinding ? triangles[i + 1]! : triangles[i + 2]!;
+
+        if (
+          i0 < 0 ||
+          i0 >= vertexCount ||
+          i1 < 0 ||
+          i1 >= vertexCount ||
+          i2 < 0 ||
+          i2 >= vertexCount
+        ) {
+          continue;
+        }
+
+        const v0x = vertices[i0 * 3]!;
+        const v0y = vertices[i0 * 3 + 1]!;
+        const v0z = vertices[i0 * 3 + 2]!;
+
+        const v1x = vertices[i1 * 3]!;
+        const v1y = vertices[i1 * 3 + 1]!;
+        const v1z = vertices[i1 * 3 + 2]!;
+
+        const v2x = vertices[i2 * 3]!;
+        const v2y = vertices[i2 * 3 + 1]!;
+        const v2z = vertices[i2 * 3 + 2]!;
+
+        const x0 = (v0x * m[0] + v0y * m[3] + v0z * m[6] + m[9]) * s;
+        const y0 = (v0x * m[1] + v0y * m[4] + v0z * m[7] + m[10]) * s;
+        const z0 = (v0x * m[2] + v0y * m[5] + v0z * m[8] + m[11]) * s;
+
+        const x1 = (v1x * m[0] + v1y * m[3] + v1z * m[6] + m[9]) * s;
+        const y1 = (v1x * m[1] + v1y * m[4] + v1z * m[7] + m[10]) * s;
+        const z1 = (v1x * m[2] + v1y * m[5] + v1z * m[8] + m[11]) * s;
+
+        const x2 = (v2x * m[0] + v2y * m[3] + v2z * m[6] + m[9]) * s;
+        const y2 = (v2x * m[1] + v2y * m[4] + v2z * m[7] + m[10]) * s;
+        const z2 = (v2x * m[2] + v2y * m[5] + v2z * m[8] + m[11]) * s;
+
+        const out = triOut * 9;
+        positions[out] = x0;
+        positions[out + 1] = y0;
+        positions[out + 2] = z0;
+        positions[out + 3] = x1;
+        positions[out + 4] = y1;
+        positions[out + 5] = z1;
+        positions[out + 6] = x2;
+        positions[out + 7] = y2;
+        positions[out + 8] = z2;
+
+        writeFaceNormal(normals, out, x0, y0, z0, x1, y1, z1, x2, y2, z2);
+        triOut++;
+      }
+    }
+
+    if (!positions.every(Number.isFinite) || !normals.every(Number.isFinite))
+      invalid('Non-finite coordinates');
+    if (triOut === 0) {
+      throw new StlParseError('ZERO_TRIANGLES', '3MF model contains 0 valid triangles.');
+    }
+
+    return {
+      positions: triOut === totalTriangles ? positions : positions.subarray(0, triOut * 9),
+      normals: triOut === totalTriangles ? normals : normals.subarray(0, triOut * 9),
+      triangleCount: triOut,
+      format: 'binary',
+    };
   }
-
-  return {
-    positions: triOut === totalTriangles ? positions : positions.subarray(0, triOut * 9),
-    normals: triOut === totalTriangles ? normals : normals.subarray(0, triOut * 9),
-    triangleCount: triOut,
-    format: 'binary',
-  };
 }

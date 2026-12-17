@@ -57,3 +57,6 @@ A análise solda vértices em uma grade de 1 µm e limita a contagem a 250 mil t
 
 ## D-011 — STL binário
 O download usa os vértices da orientação ativa e aplica a escala uma vez. Centraliza XY e apoia a base antes de arredondar para float32. Recalcula normais a partir dos vértices gravados. O STL contém apenas geometria, sem parâmetros do projeto.
+
+## D-012 — Projetos 3MF
+Mantemos o leitor ZIP com DEFLATE nativo e usamos saxes para processar XML em fluxo de eventos. Limites globais de 1.000 entradas, 64 MiB, razão 100:1, profundidade XML 64, 1 milhão de vértices, 500 mil triângulos inclusive após expansão, 10 mil objetos e 50 mil referências. O worker prepara as placas imprimíveis uma vez. Cada seleção recupera a orientação e a escala originais. Modificadores ficam fora da conta e volumes negativos exigem STL com os recortes aplicados.

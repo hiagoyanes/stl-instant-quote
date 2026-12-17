@@ -277,3 +277,66 @@ describe('parse3mf', () => {
     await expect(parse3mf(tooLarge)).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
   });
 });
+
+const project = `<model><resources>
+<object id="1">${makeCubeMeshXml(10)}</object>
+<object id="2">${makeCubeMeshXml(20)}</object>
+<object id="3"><components><component objectid="1"/><component objectid="2"/></components></object>
+</resources><build><item objectid="3"/><item objectid="2"/>
+<item objectid="1" printable="0"/><item objectid="1" printable="false"/></build></model>`;
+
+function archive(content: string, config?: string) {
+  return buildZipArchive([
+    { name: '3D/3dmodel.model', content },
+    ...(config ? [{ name: 'Metadata/model_settings.config', content: config }] : []),
+  ]);
+}
+
+it('selects printable Bambu/Orca instances by plate and excludes modifiers', async () => {
+  const plate = (id: number, object: number) => `<plate>
+    <metadata key="plater_id" value="${id}"/><metadata key="plater_name" value="Test"/>
+    <model_instance><metadata key="object_id" value="${object}"/>
+    <metadata key="instance_id" value="0"/></model_instance></plate>`;
+  const config = `<config><object id="3"><part id="2" subtype="modifier_part"/></object>
+    ${plate(1, 3)}${plate(2, 2)}</config>`;
+  const { plates } = await parse3mf(await archive(project, config));
+  expect(plates.map((p) => [p.id, p.name, analyzeGeometry(p.mesh).volumeCm3])).toEqual([
+    ['1', 'Test', 1],
+    ['2', 'Test', 8],
+  ]);
+  expect((await parse3mf(await archive(project))).triangleCount).toBe(36);
+  await expect(
+    parse3mf(await archive(project, config.replace('modifier_part', 'negative_part'))),
+  ).rejects.toThrow(/cuts applied/);
+});
+
+it('rejects unsafe XML, unsupported extensions, and component cycles', async () => {
+  for (const [xml, reason] of [
+    ['<!DOCTYPE model>' + project, /DOCTYPE/],
+    [
+      project.replace('<model>', '<model xmlns:u="urn:unknown" requiredextensions="u">'),
+      /extension/,
+    ],
+    ['<a>'.repeat(65) + '</a>'.repeat(65), /depth/],
+    [project.replace('<component objectid="1"', '<component objectid="3"'), /cycle/],
+  ] as const)
+    await expect(parse3mf(await archive(xml))).rejects.toThrow(reason);
+});
+
+it('rejects traversal, duplicate paths, excessive ratios and inconsistent sizes', async () => {
+  for (const name of ['../a.model', './a.model', '/a.model', 'a\\b.model', 'a\0.model']) {
+    await expect(parse3mf(await buildZipArchive([{ name, content: project }]))).rejects.toThrow(
+      /path/,
+    );
+  }
+  const entry = { name: 'a.model', content: project };
+  await expect(parse3mf(await buildZipArchive([entry, entry]))).rejects.toThrow(/Duplicate/);
+  await expect(
+    parse3mf(await buildZipArchive([{ ...entry, content: ' '.repeat(50000), deflate: true }])),
+  ).rejects.toThrow(/ratio/);
+  const zip = await buildZipArchive([{ ...entry, deflate: true }]);
+  const view = new DataView(zip);
+  const cd = view.getUint32(zip.byteLength - 6, true);
+  view.setUint32(cd + 24, project.length + 1, true);
+  await expect(parse3mf(zip)).rejects.toThrow(/size/);
+});

@@ -1,24 +1,9 @@
-import { analyzeGeometry, type GeometryMetrics } from '../core/geometry';
-import {
-  parseStl,
-  StlParseError,
-  type ParsedStlMesh,
-  type StlParseErrorCode,
-} from '../core/stl-parser';
-import {
-  evaluateAutoOrientations,
-  shouldAutoRunOrientation,
-  type AutoOrientEvaluation,
-} from './auto-orient';
+import { StlParseError, type ParsedStlMesh, type StlParseErrorCode } from '../core/stl-parser';
+import { evaluateAutoOrientations, type AutoOrientEvaluation } from './auto-orient';
 import type { ModelFileType, StlWorkerRequest, StlWorkerResponse } from './stl-worker';
-import { isZipBuffer, parse3mf } from './threemf-parser';
+import type { PlateAnalysis } from './analyze-model';
 
-export interface StlAnalysisResult {
-  mesh: ParsedStlMesh;
-  metrics: GeometryMetrics;
-  autoOrient: AutoOrientEvaluation | null;
-  autoOrientSkippedForSize: boolean;
-}
+export type StlAnalysisResult = PlateAnalysis & { plates: PlateAnalysis[] };
 
 interface PendingJob {
   resolve: (value: unknown) => void;
@@ -46,17 +31,14 @@ function getWorker(): Worker | null {
 
       if (response.ok) {
         if (response.type === 'parse') {
-          job.resolve({
-            mesh: response.mesh,
-            metrics: response.metrics,
-            autoOrient: response.autoOrient,
-            autoOrientSkippedForSize: response.autoOrientSkippedForSize,
-          } satisfies StlAnalysisResult);
+          job.resolve({ ...response.plates[0]!, plates: response.plates });
         } else {
           job.resolve(response.autoOrient);
         }
       } else if (response.errorCode !== 'UNKNOWN_ERROR') {
-        job.reject(new StlParseError(response.errorCode as StlParseErrorCode, response.errorMessage));
+        job.reject(
+          new StlParseError(response.errorCode as StlParseErrorCode, response.errorMessage),
+        );
       } else {
         job.reject(new Error(response.errorMessage));
       }
@@ -90,18 +72,9 @@ export async function parseAndAnalyzeStl(
 ): Promise<StlAnalysisResult> {
   const worker = getWorker();
   if (!worker) {
-    const fileBytes = buffer.byteLength;
-    const is3mf = fileType === '3mf' || (fileType === undefined && isZipBuffer(buffer));
-    const mesh = is3mf ? await parse3mf(buffer) : parseStl(buffer);
-    const metrics = analyzeGeometry(mesh, scaleFactor);
-    const canAutoOrient = shouldAutoRunOrientation(fileBytes, mesh.triangleCount);
-    const autoOrient = canAutoOrient ? evaluateAutoOrientations(mesh, scaleFactor) : null;
-    return {
-      mesh,
-      metrics,
-      autoOrient,
-      autoOrientSkippedForSize: !canAutoOrient,
-    };
+    const { analyzeModel } = await import('./analyze-model');
+    const plates = await analyzeModel(buffer, scaleFactor, fileType);
+    return { ...plates[0]!, plates };
   }
 
   return new Promise<StlAnalysisResult>((resolve, reject) => {

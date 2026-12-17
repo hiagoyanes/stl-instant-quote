@@ -1,16 +1,6 @@
-import { analyzeGeometry, type GeometryMetrics } from '../core/geometry';
-import {
-  parseStl,
-  StlParseError,
-  type ParsedStlMesh,
-  type StlParseErrorCode,
-} from '../core/stl-parser';
-import {
-  evaluateAutoOrientations,
-  shouldAutoRunOrientation,
-  type AutoOrientEvaluation,
-} from './auto-orient';
-import { isZipBuffer, parse3mf } from './threemf-parser';
+import { StlParseError, type ParsedStlMesh, type StlParseErrorCode } from '../core/stl-parser';
+import { evaluateAutoOrientations, type AutoOrientEvaluation } from './auto-orient';
+import { analyzeModel, type PlateAnalysis } from './analyze-model';
 
 export type ModelFileType = 'stl' | '3mf';
 
@@ -37,10 +27,7 @@ export type StlWorkerResponse =
       type: 'parse';
       id: number;
       ok: true;
-      mesh: ParsedStlMesh;
-      metrics: GeometryMetrics;
-      autoOrient: AutoOrientEvaluation | null;
-      autoOrientSkippedForSize: boolean;
+      plates: PlateAnalysis[];
     }
   | {
       type: 'autoOrient';
@@ -79,30 +66,14 @@ workerScope.onmessage = async (event: MessageEvent<StlWorkerRequest>) => {
     }
 
     const { id, buffer, scaleFactor, fileType } = req;
-    const fileBytes = buffer.byteLength;
-    const is3mf = fileType === '3mf' || (fileType === undefined && isZipBuffer(buffer));
-    const mesh = is3mf ? await parse3mf(buffer) : parseStl(buffer);
-    const metrics = analyzeGeometry(mesh, scaleFactor);
-
-    const canAutoOrient = shouldAutoRunOrientation(fileBytes, mesh.triangleCount);
-    const autoOrient = canAutoOrient ? evaluateAutoOrientations(mesh, scaleFactor) : null;
-
-    const transferables: Transferable[] = [
-      mesh.positions.buffer,
-      mesh.normals.buffer,
-      metrics.overhangTriangleMask.buffer,
-    ];
+    const plates = await analyzeModel(buffer, scaleFactor, fileType);
     workerScope.postMessage(
-      {
-        type: 'parse',
-        id,
-        ok: true,
-        mesh,
-        metrics,
-        autoOrient,
-        autoOrientSkippedForSize: !canAutoOrient,
-      },
-      transferables,
+      { type: 'parse', id, ok: true, plates },
+      plates.flatMap(({ mesh, metrics }) => [
+        mesh.positions.buffer,
+        mesh.normals.buffer,
+        metrics.overhangTriangleMask.buffer,
+      ]),
     );
   } catch (error) {
     if (error instanceof StlParseError) {

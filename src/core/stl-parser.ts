@@ -3,6 +3,8 @@ export const MAX_STL_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
 export type StlParseErrorCode =
   | 'FILE_TOO_LARGE'
   | 'EMPTY_FILE'
+  | 'NEGATIVE_PART'
+  | 'UNSUPPORTED_EXTENSION'
   | 'INVALID_FORMAT'
   | 'ZERO_TRIANGLES'
   | 'TRUNCATED_FILE';

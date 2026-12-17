@@ -1,3 +1,4 @@
+import type { PlateAnalysis } from './ui/analyze-model';
 import { encodeBinaryStl } from './core/stl-export';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowUpRight, Check, Copy, FileText, Loader2, Settings, Upload } from 'lucide-react';
@@ -70,6 +71,8 @@ export function App() {
   const [originalMesh, setOriginalMesh] = useState<ParsedStlMesh | null>(null);
   const [mesh, setMesh] = useState<ParsedStlMesh | null>(null);
   const [metrics, setMetrics] = useState<GeometryMetrics | null>(null);
+  const [plates, setPlates] = useState<PlateAnalysis[]>([]);
+  const [plateIndex, setPlateIndex] = useState(0);
   const [scaleFactor, setScaleFactor] = useState<number>(1);
   const [partVersion, setPartVersion] = useState<number>(0);
 
@@ -104,6 +107,8 @@ export function App() {
     (error: unknown): string => {
       if (error instanceof StlParseError) {
         const codeMap: Record<StlParseErrorCode, string> = {
+          NEGATIVE_PART: messages.errors.negativePart,
+          UNSUPPORTED_EXTENSION: messages.errors.extension,
           FILE_TOO_LARGE: messages.errors.fileTooLarge,
           EMPTY_FILE: messages.errors.emptyFile,
           ZERO_TRIANGLES: messages.errors.zeroTriangles,
@@ -116,6 +121,18 @@ export function App() {
     },
     [messages],
   );
+
+  function applyPlate(result: PlateAnalysis) {
+    setIsEvaluatingOrient(false);
+    setOriginalMesh(result.mesh);
+    setMesh(result.mesh);
+    setMetrics(result.metrics);
+    setScaleFactor(1);
+    setActiveOrientation('original');
+    setAutoOrientEval(result.autoOrient);
+    setAutoOrientSkipped(result.autoOrientSkippedForSize);
+    setShowAutoOrientCard(Boolean(result.autoOrient?.hasImprovement));
+  }
 
   const loadSample = useCallback(
     async (sample: SampleDefinition) => {
@@ -131,14 +148,9 @@ export function App() {
         const result = await parseAndAnalyzeStl(buffer, 1);
         if (token !== loadTokenRef.current) return;
 
-        setOriginalMesh(result.mesh);
-        setMesh(result.mesh);
-        setMetrics(result.metrics);
-        setScaleFactor(1);
-        setActiveOrientation('original');
-        setAutoOrientEval(result.autoOrient);
-        setAutoOrientSkipped(result.autoOrientSkippedForSize);
-        setShowAutoOrientCard(Boolean(result.autoOrient?.hasImprovement));
+        setPlates(result.plates);
+        setPlateIndex(0);
+        applyPlate(result);
         setActiveSampleId(sample.id);
         setCustomFileName(null);
         setPartVersion((v) => v + 1);
@@ -192,14 +204,9 @@ export function App() {
         const result = await parseAndAnalyzeStl(buffer, 1, fileType);
         if (token !== loadTokenRef.current) return;
 
-        setOriginalMesh(result.mesh);
-        setMesh(result.mesh);
-        setMetrics(result.metrics);
-        setScaleFactor(1);
-        setActiveOrientation('original');
-        setAutoOrientEval(result.autoOrient);
-        setAutoOrientSkipped(result.autoOrientSkippedForSize);
-        setShowAutoOrientCard(Boolean(result.autoOrient?.hasImprovement));
+        setPlates(result.plates);
+        setPlateIndex(0);
+        applyPlate(result);
         setActiveSampleId(null);
         setCustomFileName(file.name);
         setCustomFileType(fileType);
@@ -344,7 +351,7 @@ export function App() {
   const partTitle = activeSample
     ? messages.samples[activeSample.id]
     : customFileName
-      ? customFileName.replace(/\.(stl|3mf)$/i, '')
+      ? customFileName.replace(/\.(stl|3mf)$/i, '') + (plates.length > 1 ? ` - ${messages.viewer.plate} ${plates[plateIndex]!.id}` : '')
       : messages.samples['overhang-arch'];
 
   const handleCopySummary = useCallback(async () => {
@@ -550,6 +557,16 @@ export function App() {
               mesh={mesh}
               metrics={metrics}
               scaleFactor={scaleFactor}
+              plates={plates}
+              plateIndex={plateIndex}
+              onPlateChange={(index) => {
+                if (isLoadingMesh || !plates[index]) return;
+                loadTokenRef.current++;
+                setPlateIndex(index);
+                applyPlate(plates[index]);
+                setPartVersion(v => v + 1);
+                setMeshError(null);
+              }}
               partTitle={partTitle}
               sourceIndexLabel={activeSample?.indexLabel ?? '00'}
               isCustomUpload={customFileName !== null}

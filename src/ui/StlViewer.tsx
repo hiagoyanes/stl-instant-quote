@@ -52,6 +52,9 @@ interface StlViewerProps {
   mesh: ParsedStlMesh | null;
   metrics: GeometryMetrics | null;
   scaleFactor: number;
+  plates: {id:string;name:string}[];
+  plateIndex: number;
+  onPlateChange: (index:number) => void;
   partTitle: string;
   sourceIndexLabel: string;
   isCustomUpload: boolean;
@@ -224,6 +227,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
     mesh,
     metrics,
     scaleFactor,
+    plates, plateIndex, onPlateChange,
     partTitle,
     sourceIndexLabel,
     isCustomUpload,
@@ -981,6 +985,15 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
 
   return (
     <div className="flex flex-col gap-3">
+      {plates.length > 1 && (
+        <select aria-label={messages.viewer.plate} value={plateIndex}
+          onChange={e => onPlateChange(Number(e.target.value))}
+          className="max-w-full self-start min-h-10 rounded-md border border-[#8795A5] bg-white px-3 text-sm">
+          {plates.map(({id,name}, i) => (
+            <option key={i} value={i}>{messages.viewer.plate} {id}{name && ` · ${name}`}</option>
+          ))}
+        </select>
+      )}
       {/* Clean V2.2 3D Viewport (ONLY Overhang Map & Reset View overlaid on canvas) */}
       <div
         onDragOver={handleDragOver}

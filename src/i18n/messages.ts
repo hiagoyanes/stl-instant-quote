@@ -66,6 +66,7 @@ export interface Messages {
     overhangSurcharge: (percent: string, amount: string) => string;
     overhangSurchargeShort: (percent: string, amount: string) => string;
     overhangInfoOnly: (percent: string) => string;
+    plate: string;
     meshStatus: (edges: number | null) => string;
     inverted: string;
     exceedsBuildPlateWarning: string;
@@ -251,6 +252,8 @@ export interface Messages {
   };
   errors: {
     fileNotStl: string;
+    negativePart: string;
+    extension: string;
     fileTooLarge: string;
     emptyFile: string;
     zeroTriangles: string;
@@ -319,6 +322,7 @@ const EN_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} support surcharge`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · below 15% support threshold`,
+    plate: 'Plate',
     meshStatus: n => n === null ? 'Edge check skipped (>250k triangles)' : n ? `Open mesh · ${n} open edges` : 'Closed mesh',
     inverted: 'Inverted normals',
     exceedsBuildPlateWarning: 'Exceeds 220 × 220 × 250 mm build plate',
@@ -542,6 +546,8 @@ const EN_MESSAGES: Messages = {
   },
   errors: {
     fileNotStl: 'Please upload a valid .STL or .3MF file.',
+    negativePart: 'This project contains a negative volume. Export an STL with the cuts applied.',
+    extension: 'Unsupported required 3MF extension. Export a mesh as STL.',
     fileTooLarge: 'File exceeds the 15 MB client-side limit.',
     emptyFile: 'The uploaded 3D file is empty.',
     zeroTriangles: 'This 3D model contains 0 triangles.',
@@ -610,6 +616,7 @@ const PT_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} de suporte`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · abaixo do limite de 15% para suporte`,
+    plate: 'Placa',
     meshStatus: n => n === null ? 'Arestas não verificadas (>250 mil triângulos)' : n ? `Malha aberta · ${n} arestas abertas` : 'Malha fechada',
     inverted: 'Normais invertidas',
     exceedsBuildPlateWarning: 'Excede a mesa de 220 × 220 × 250 mm',
@@ -834,6 +841,8 @@ const PT_MESSAGES: Messages = {
   },
   errors: {
     fileNotStl: 'Envie um arquivo .STL ou .3MF válido.',
+    negativePart: 'O projeto contém volume negativo. Exporte um STL com os recortes aplicados.',
+    extension: 'Extensão 3MF obrigatória incompatível. Exporte a malha em STL.',
     fileTooLarge: 'O arquivo excede o limite de 15 MB no navegador.',
     emptyFile: 'O arquivo 3D enviado está vazio.',
     zeroTriangles: 'Este modelo 3D contém 0 triângulos.',
