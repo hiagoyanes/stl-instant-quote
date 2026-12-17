@@ -7,7 +7,7 @@ import { formatDurationHours, type DisplayQuoteBreakdown } from './quote-breakdo
 
 export interface QuotePdfInput {
   partName: string;
-  orientation: OrientationId;
+  orientation: OrientationId | 'manual';
   scaleFactor: number;
   metrics: GeometryMetrics;
   params: QuoteParams;
@@ -160,7 +160,10 @@ export function prepareQuotePdfData(input: QuotePdfInput): PreparedQuotePdfData 
     { label: sanitizePdfText(pdf.material), value: sanitizePdfText(params.material) },
     { label: sanitizePdfText(pdf.infill), value: `${params.infillPercent}%` },
     { label: sanitizePdfText(pdf.layerHeight), value: `${params.layerHeightMm.toFixed(2)} mm` },
-    { label: sanitizePdfText(pdf.quantity), value: display.quantity > 1 ? sanitizePdfText(q.batch(display.quantity, display.capacity)) : "1" },
+    {
+      label: sanitizePdfText(pdf.quantity),
+      value: display.quantity > 1 ? sanitizePdfText(q.batch(display.quantity, display.capacity)) : '1',
+    },
     { label: sanitizePdfText(pdf.mass), value: `${actual.massGrams.toFixed(1)} g` },
     { label: sanitizePdfText(pdf.estTime), value: formatDurationHours(actual.printTimeHours) },
   ];
@@ -353,6 +356,8 @@ export async function exportQuotePdf(input: QuotePdfInput): Promise<void> {
     doc.setFont('courier', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(15, 23, 42);
+    const textWidth = doc.getTextWidth(cell.value);
+    if (textWidth > cellW - 6) doc.setFontSize(9.5 * (cellW - 6) / textWidth);
     doc.text(cell.value, cx + 3, cy + 11);
   });
 

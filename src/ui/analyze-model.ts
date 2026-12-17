@@ -16,7 +16,7 @@ export async function analyzeModel(buffer: ArrayBuffer, scale: number, type?: '3
       name,
       mesh,
       metrics,
-      autoOrient: canRun ? evaluateAutoOrientations(mesh, scale) : null,
+      autoOrient: canRun ? evaluateAutoOrientations(mesh, scale, metrics) : null,
       autoOrientSkippedForSize: !canRun,
     };
   });

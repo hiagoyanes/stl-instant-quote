@@ -11,7 +11,7 @@ import { buildDisplayBreakdown } from './quote-breakdown';
 
 interface AutoOrientCardProps {
   evaluation: AutoOrientEvaluation | null;
-  activeOrientation: OrientationId;
+  activeOrientation: OrientationId | 'manual';
   skippedForSize: boolean;
   quoteParams: QuoteParams;
   pricingConfig: PricingConfig;

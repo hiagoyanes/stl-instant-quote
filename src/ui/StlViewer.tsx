@@ -1,3 +1,5 @@
+import { multiplyQuaternions, normalizeQuaternion, quaternionFromFaceNormalToDown, type Quaternion } from '../core/quaternion';
+import type { FaceResult } from './bounds.worker';
 import { scaleSuggestions } from '../core/geometry';
 import {
   forwardRef,
@@ -52,6 +54,10 @@ interface StlViewerProps {
   mesh: ParsedStlMesh | null;
   metrics: GeometryMetrics | null;
   scaleFactor: number;
+  originalMesh: ParsedStlMesh | null;
+  rotation: Quaternion;
+  onFaceApplied: (result: Extract<FaceResult,{mesh:ParsedStlMesh}>) => void;
+  onResetOrientation: () => void;
   plates: {id:string;name:string}[];
   plateIndex: number;
   onPlateChange: (index:number) => void;
@@ -69,7 +75,7 @@ interface StlViewerProps {
   onDropFile: (file: File) => void;
   onApplyScaleFactor: (factor: number) => void;
   // Auto-orientation toolbar integration
-  activeOrientation: OrientationId;
+  activeOrientation: OrientationId | 'manual';
   hasAutoOrientSavings: boolean;
   isEvaluatingOrient: boolean;
   onRequestAutoOrient: () => void;
@@ -227,6 +233,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
     mesh,
     metrics,
     scaleFactor,
+    originalMesh, rotation, onFaceApplied, onResetOrientation,
     plates, plateIndex, onPlateChange,
     partTitle,
     sourceIndexLabel,
@@ -900,6 +907,125 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
     handles.setCameraPreset('iso', true);
   }, [mesh, metrics, scaleFactor, applySliceToMaterials]);
 
+  const [picking, setPicking] = useState(false);
+  const [faceState, setFaceState] = useState<'busy' | 'ready' | 'error'>('busy');
+
+  useEffect(() => {
+    setPicking(false);
+    setFaceState('busy');
+  }, [mesh, scaleFactor, isLoading]);
+
+  useEffect(() => {
+    if (zSlicePercent < 100) setPicking(false);
+  }, [zSlicePercent]);
+
+  useEffect(() => {
+    const handles = handlesRef.current;
+    const part = handles?.currentMesh;
+    if (!picking || !handles || !part || !mesh || !originalMesh || isLoading) return;
+    const canvas = handles.renderer.domElement;
+    const worker = new Worker(new URL('./bounds.worker.ts', import.meta.url), { type: 'module' });
+    const previous = part.raycast;
+    const raycaster = new THREE.Raycaster();
+    raycaster.firstHitOnly = true;
+    let dispose: (() => void) | undefined;
+    let cancelled = false;
+    let start: PointerEvent | null = null;
+
+    function fail() {
+      if (cancelled) return;
+      setFaceState('error');
+      setPicking(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPicking(false);
+    }
+    function down(event: PointerEvent) {
+      start = event.isPrimary && event.button === 0 ? event : null;
+    }
+    function pick(event: PointerEvent) {
+      if (
+        !handles ||
+        !part ||
+        !start ||
+        event.pointerId !== start.pointerId ||
+        Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 5
+      )
+        return;
+      start = null;
+      const rect = canvas.getBoundingClientRect();
+      raycaster.setFromCamera(
+        new THREE.Vector2(
+          ((event.clientX - rect.left) * 2) / rect.width - 1,
+          1 - ((event.clientY - rect.top) * 2) / rect.height,
+        ),
+        handles.camera,
+      );
+      const hit = raycaster.intersectObject(part, false)[0];
+      if (!hit?.face) return;
+      const normal = hit.face.normal.clone();
+      if (!normal.lengthSq()) return;
+      const world = normal.clone().transformDirection(part.matrixWorld);
+      if (world.dot(raycaster.ray.direction) > 0) normal.negate();
+      const delta = quaternionFromFaceNormalToDown([normal.x, normal.y, normal.z]);
+      const next = normalizeQuaternion(multiplyQuaternions(delta, rotation));
+      canvas.removeEventListener('pointerup', pick);
+      setFaceState('busy');
+      worker.postMessage({ original: originalMesh, rotation: next, scale: scaleFactor });
+    }
+    window.addEventListener('keydown', escape);
+    worker.onerror = fail;
+    worker.onmessage = async ({ data }: MessageEvent<FaceResult>) => {
+      if (cancelled) return;
+      if ('mesh' in data) {
+        setPicking(false);
+        onFaceApplied(data);
+        return;
+      }
+      try {
+        const { MeshBVH, acceleratedRaycast, disposeBoundsTree } = await import('three-mesh-bvh');
+        if (cancelled) return;
+        part.geometry.boundsTree = MeshBVH.deserialize(data.tree, part.geometry, {
+          setIndex: false,
+        });
+        dispose = () => disposeBoundsTree.call(part.geometry);
+        part.raycast = acceleratedRaycast;
+        part.material.side = THREE.DoubleSide;
+        part.material.needsUpdate = true;
+        handles.requestRender();
+        canvas.style.cursor = 'crosshair';
+        canvas.addEventListener('pointerdown', down);
+        canvas.addEventListener('pointerup', pick);
+        setFaceState('ready');
+      } catch {
+        fail();
+      }
+    };
+    const positions = mesh.positions.slice();
+    worker.postMessage({ positions }, [positions.buffer]);
+    return () => {
+      cancelled = true;
+      worker.terminate();
+      window.removeEventListener('keydown', escape);
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointerup', pick);
+      canvas.style.cursor = '';
+      part.raycast = previous;
+      applySliceToMaterials(handles, zSlicePercentRef.current);
+      handles.requestRender();
+      dispose?.();
+    };
+  }, [
+    picking,
+    mesh,
+    originalMesh,
+    rotation,
+    scaleFactor,
+    isLoading,
+    onFaceApplied,
+    applySliceToMaterials,
+  ]);
+
   // Update vertex colors in-place when toggling Overhang Map (>45°)
   useEffect(() => {
     const handles = handlesRef.current;
@@ -986,11 +1112,17 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
   return (
     <div className="flex flex-col gap-3">
       {plates.length > 1 && (
-        <select aria-label={messages.viewer.plate} value={plateIndex}
-          onChange={e => onPlateChange(Number(e.target.value))}
-          className="max-w-full self-start min-h-10 rounded-md border border-[#8795A5] bg-white px-3 text-sm">
-          {plates.map(({id,name}, i) => (
-            <option key={i} value={i}>{messages.viewer.plate} {id}{name && ` · ${name}`}</option>
+        <select
+          aria-label={messages.viewer.plate}
+          value={plateIndex}
+          onChange={(e) => onPlateChange(Number(e.target.value))}
+          className="max-w-full self-start min-h-10 rounded-md border border-[#8795A5] bg-white px-3 text-sm"
+        >
+          {plates.map(({ id, name }, i) => (
+            <option key={i} value={i}>
+              {messages.viewer.plate} {id}
+              {name && ` · ${name}`}
+            </option>
           ))}
         </select>
       )}
@@ -1137,7 +1269,9 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
         {(scaleFactor !== 1 || activeOrientation !== 'original') && (
           <div className="pointer-events-none absolute left-4 top-16 rounded bg-white px-2 py-1 text-xs font-semibold">
             {scaleFactor !== 1 && messages.viewer.scaleAppliedBadge(`×${scaleFactor}`)}
-            {activeOrientation !== 'original' && ` ${messages.viewer.autoOrientAppliedBadge}`}
+            {activeOrientation === 'manual'
+              ? messages.autoOrient.orientationNames.manual
+              : activeOrientation !== 'original' && ` ${messages.viewer.autoOrientAppliedBadge}`}
           </div>
         )}
 
@@ -1180,8 +1314,14 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
             {metrics && (metrics.isOpenMesh || metrics.invertedNormals) && (
               <div className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#F59E0B]/50 bg-white px-2.5 py-1 text-[11px] font-medium text-[#B45309]">
                 <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{[metrics.isOpenMesh && messages.viewer.meshStatus(metrics.openEdges),
-                  metrics.invertedNormals && messages.viewer.inverted].filter(Boolean).join(' · ')}</span>
+                <span>
+                  {[
+                    metrics.isOpenMesh && messages.viewer.meshStatus(metrics.openEdges),
+                    metrics.invertedNormals && messages.viewer.inverted,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </div>
             )}
 
@@ -1226,7 +1366,9 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
       <div className="hidden lg:flex flex-wrap items-center justify-center xl:justify-between gap-2.5 rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2">
         {/* Quick Camera Views */}
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-[#475569]">{messages.viewer.viewsLabel}</span>
+          <span className="text-[11px] font-medium text-[#475569]">
+            {messages.viewer.viewsLabel}
+          </span>
           <div
             role="group"
             aria-label={messages.viewer.viewsLabel}
@@ -1310,7 +1452,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
             onClick={onRequestAutoOrient}
             disabled={!mesh || isEvaluatingOrient}
             className={`inline-flex h-[32px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 ${
-              activeOrientation !== 'original'
+              activeOrientation !== 'original' && activeOrientation !== 'manual'
                 ? 'border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]'
                 : hasAutoOrientSavings
                   ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C] hover:bg-[#FFEDD5]'
@@ -1325,12 +1467,46 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
             <span>
               {isEvaluatingOrient
                 ? messages.viewer.autoOrientEvaluating
-                : activeOrientation !== 'original'
+                : activeOrientation !== 'original' && activeOrientation !== 'manual'
                   ? messages.viewer.autoOrientAppliedBadge
                   : messages.viewer.autoOrientButton}
             </span>
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#334155]">
+        <button
+          type="button"
+          aria-pressed={picking}
+          disabled={!mesh || isLoading || webglUnavailable}
+          className="min-h-10 rounded-md border border-[#8795A5] bg-white px-3 hover:bg-slate-50 aria-pressed:border-orange-700 aria-pressed:text-orange-800 cursor-pointer"
+          onClick={() => {
+            setZSlicePercent(100);
+            setFaceState('busy');
+            setPicking(!picking);
+          }}
+        >
+          {picking ? messages.viewer.cancelFace : messages.viewer.layFace}
+        </button>
+        <span role="status">
+          {picking
+            ? faceState === 'ready'
+              ? messages.viewer.selectFace
+              : messages.viewer.faceBusy
+            : faceState === 'error'
+              ? messages.viewer.faceError
+              : ''}
+        </span>
+        {!picking && activeOrientation !== 'original' && (
+          <button
+            type="button"
+            onClick={onResetOrientation}
+            className="min-h-10 px-2 underline cursor-pointer"
+          >
+            {messages.autoOrient.restoreButton}
+          </button>
+        )}
       </div>
 
       {/* Mobile touch hint matching V2 mobile reference */}
@@ -1349,9 +1525,13 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
           <div className="flex items-center gap-2">
             <Scissors className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
             <span>{messages.viewer.cadInspectionToggle}</span>
-            {(zSlicePercent < 100 || showDimensions || activeOrientation !== 'original') && (
+            {(zSlicePercent < 100 ||
+              showDimensions ||
+              (activeOrientation !== 'original' && activeOrientation !== 'manual')) && (
               <span className="rounded-[4px] border border-[#FED7AA] bg-[#FFF7ED] px-1.5 py-0.5 text-[10px] font-semibold text-[#C2410C] font-mono-num">
-                {zSlicePercent < 100 ? `Z ${currentSliceMm}mm` : messages.viewer.autoOrientAppliedBadge}
+                {zSlicePercent < 100
+                  ? `Z ${currentSliceMm}mm`
+                  : messages.viewer.autoOrientAppliedBadge}
               </span>
             )}
           </div>
@@ -1448,7 +1628,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
                 onClick={onRequestAutoOrient}
                 disabled={!mesh || isEvaluatingOrient}
                 className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                  activeOrientation !== 'original'
+                  activeOrientation !== 'original' && activeOrientation !== 'manual'
                     ? 'border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]'
                     : hasAutoOrientSavings
                       ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
@@ -1472,7 +1652,8 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
       </div>
 
       {/* Suspicious scale alert banner (CA-05: < 12mm or > 1000mm) */}
-      {(metrics?.scaleWarning !== null && metrics?.scaleWarning !== undefined) || scaleFactor !== 1 ? (
+      {(metrics?.scaleWarning !== null && metrics?.scaleWarning !== undefined) ||
+      scaleFactor !== 1 ? (
         <div
           role="region"
           aria-label="Scale adjustment"
@@ -1489,16 +1670,18 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {metrics && scaleFactor === 1 && scaleSuggestions(Math.max(...Object.values(metrics.dimensionsMm))).map((factor) => (
-              <button
-                key={factor}
-                type="button"
-                onClick={() => onApplyScaleFactor(factor)}
-                className="min-h-[36px] rounded-[6px] border border-[#B45309]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] hover:bg-[#FEF3C7] font-mono-num cursor-pointer"
-              >
-                {messages.viewer.conversion(factor)}
-              </button>
-            ))}
+            {metrics &&
+              scaleFactor === 1 &&
+              scaleSuggestions(Math.max(...Object.values(metrics.dimensionsMm))).map((factor) => (
+                <button
+                  key={factor}
+                  type="button"
+                  onClick={() => onApplyScaleFactor(factor)}
+                  className="min-h-[36px] rounded-[6px] border border-[#B45309]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] hover:bg-[#FEF3C7] font-mono-num cursor-pointer"
+                >
+                  {messages.viewer.conversion(factor)}
+                </button>
+              ))}
             {scaleFactor !== 1 && (
               <button
                 type="button"

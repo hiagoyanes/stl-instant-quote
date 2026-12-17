@@ -142,6 +142,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     build: {
+      // Inline data URLs would violate font-src self.
+      assetsInlineLimit: (file) => file.endsWith('.woff2') ? false : undefined,
       rollupOptions: {
         output: { manualChunks: { three: ['three'] } },
       },

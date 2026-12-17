@@ -32,6 +32,9 @@ importers:
       three:
         specifier: ^0.176.0
         version: 0.176.0
+      three-mesh-bvh:
+        specifier: ^0.10.1
+        version: 0.10.1(three@0.176.0)
       zod:
         specifier: ^3.25.0
         version: 3.25.76
@@ -3029,6 +3032,11 @@ packages:
 
   text-segmentation@1.0.3:
     resolution: {integrity: sha512-iOiPUo/BGnZ6+54OsWxZidGCsdU8YbE4PSpdPinp7DeMtUJNJBoJ/ouUSTJjHkh1KntHaltHl/gDs2FC4i5+Nw==}
+
+  three-mesh-bvh@0.10.1:
+    resolution: {integrity: sha512-iFaMOwSfUV34x6t5b5rxjfQ/uiobViRUh2xEZhFsNjsFB20mYeNfSSkLgSibysLuxMA0yPXhSrXiTvZNBjKRIw==}
+    peerDependencies:
+      three: '>= 0.159.0'
 
   three@0.176.0:
     resolution: {integrity: sha512-PWRKYWQo23ojf9oZSlRGH8K09q7nRSWx6LY/HF/UUrMdYgN9i1e2OwJYHoQjwc6HF/4lvvYLC5YC1X8UJL2ZpA==}
@@ -6392,6 +6400,10 @@ snapshots:
     dependencies:
       utrie: 1.0.2
     optional: true
+
+  three-mesh-bvh@0.10.1(three@0.176.0):
+    dependencies:
+      three: 0.176.0
 
   three@0.176.0: {}
 

@@ -1,7 +1,7 @@
 # PROGRESS — Memória Viva (`STL Instant Quote`)
 
-- **Última atualização:** 2026-12-16
-- **Fase atual:** MVP e auditoria visual integrados à `main`. Interface revisada e demo estática publicada.
+- **Última atualização:** 2026-12-17
+- **Fase atual:** Cinco fatias locais de engenharia client-side. A demo pública continua na versão anterior.
 - **Perfil de risco:** `P2`
 
 ## Marcos Concluídos
@@ -34,3 +34,12 @@
 - Novo símbolo baseado no arco de exemplo, ícones de instalação, capa, seletor de modelo, controles de orçamento, painel de custos e total fixo no celular.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` (53/53) e ambos os builds passaram. Vite avisou sobre o tamanho do pacote principal.
 - Chromium na URL pública em 320, 390, 768, 1024, 1200 e 1440 px. Sem estouro horizontal detectado. Troca de modelo, material, idioma, quantidade e abertura da configuração de custos verificadas.
+
+## Engenharia client-side em 2026-12-17
+
+- D-009 a D-013 cobrem fontes e CSP, topologia e lotes, STL binário, placas 3MF e orientação manual. Sem serviço adicional ou mudança de contrato do consultor.
+- O exemplo Structural Hook contém duas arestas com incidência quatro. O teste agora verifica esse diagnóstico e preserva o STL original.
+- Cada fatia passou por `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. A sequência de testes aprovados foi 54, 56, 58, 61 e 63. A suíte final tem 11 arquivos, incluindo os 14 testes de contrato da Function.
+- Chromium via Playwright sobre Vite Preview com a CSP de produção em 1440 × 900 e 390 × 844 com toque emulado. Após instalação do service worker, recarga offline, importação de STL, seleção entre duas placas de um 3MF sintético com DEFLATE, EN/PT-BR, Esc, seleção de face, restauração e troca de placa durante a seleção. O STL da placa 2 tinha 48 triângulos, 2.484 bytes e Z mínimo zero. Sem erros de console ou requisições externas. O teste detectou um WOFF2 pequeno embutido no CSS e o build passou a emitir todas as fontes como arquivos.
+- Build final com 256.198 de 271.360 bytes gzip na entrada e 43 itens em precache (2.387,13 KiB). O Vite avisa que Three.js tem 500,82 kB minificados antes de gzip. Mantivemos o aviso padrão.
+- Também verificamos ×1000 seguido de Auto-Orient nos dois tamanhos. Na placa 2, a seleção manual mudou os overhangs de 25,8% para 5,4%. O painel mostrou duas mesas para 12 peças, com capacidade de oito por mesa.

@@ -1,3 +1,4 @@
+import { identity, type Quaternion } from '../core/quaternion';
 import { analyzeGeometry, type GeometryMetrics } from '../core/geometry';
 import type { ParsedStlMesh } from '../core/stl-parser';
 
@@ -203,6 +204,7 @@ export function compareOrientationCandidates(
 export function evaluateAutoOrientations(
   originalMesh: ParsedStlMesh,
   scaleFactor = 1,
+  originalMetrics?: GeometryMetrics,
 ): AutoOrientEvaluation {
   const scratchPositions = new Float32Array(originalMesh.positions.length);
   const scratchMesh: ParsedStlMesh = {
@@ -217,7 +219,7 @@ export function evaluateAutoOrientations(
   for (const orientation of CANONICAL_ORIENTATIONS) {
     const metrics =
       orientation === 'original'
-        ? analyzeGeometry(originalMesh, scaleFactor)
+        ? originalMetrics ?? analyzeGeometry(originalMesh, scaleFactor)
         : (() => {
             rotateVec3BufferInto(originalMesh.positions, scratchPositions, orientation);
             return analyzeGeometry(scratchMesh, scaleFactor, candidates[0]!.metrics.openEdges);
@@ -265,4 +267,22 @@ export function toQuoteMetrics(summary: OrientationMetricsSummary): GeometryMetr
     ...summary,
     overhangTriangleMask: new Uint8Array(0),
   };
+}
+
+export function orientationQuaternion(id: OrientationId): Quaternion {
+  const s = Math.SQRT1_2;
+  switch (id) {
+    case 'original':
+      return identity;
+    case 'rotX90':
+      return [s, 0, 0, s];
+    case 'rotXNeg90':
+      return [-s, 0, 0, s];
+    case 'rotX180':
+      return [1, 0, 0, 0];
+    case 'rotY90':
+      return [0, s, 0, s];
+    case 'rotYNeg90':
+      return [0, -s, 0, s];
+  }
 }

@@ -60,3 +60,6 @@ O download usa os vértices da orientação ativa e aplica a escala uma vez. Cen
 
 ## D-012 — Projetos 3MF
 Mantemos o leitor ZIP com DEFLATE nativo e usamos saxes para processar XML em fluxo de eventos. Limites globais de 1.000 entradas, 64 MiB, razão 100:1, profundidade XML 64, 1 milhão de vértices, 500 mil triângulos inclusive após expansão, 10 mil objetos e 50 mil referências. O worker prepara as placas imprimíveis uma vez. Cada seleção recupera a orientação e a escala originais. Modificadores ficam fora da conta e volumes negativos exigem STL com os recortes aplicados.
+
+## D-013 — Seleção de face
+O índice BVH indireto preserva a ordem dos triângulos usada no mapa de overhangs. Um worker temporário constrói o índice e recalcula a geometria. A normal local voltada para a câmera define uma rotação até −Z. A composição com a orientação atual sempre parte dos vértices originais. Esc, cancelamento e troca de peça encerram o worker. O apoio usa o menor Z da peça inteira, inclusive ao selecionar uma face reentrante.

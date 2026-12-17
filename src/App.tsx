@@ -1,3 +1,5 @@
+import { identity, type Quaternion } from './core/quaternion';
+import type { FaceResult } from './ui/bounds.worker';
 import type { PlateAnalysis } from './ui/analyze-model';
 import { encodeBinaryStl } from './core/stl-export';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -20,6 +22,7 @@ import {
 } from './i18n/messages';
 import {
   createOrientedMesh,
+  orientationQuaternion,
   type AutoOrientEvaluation,
   type OrientationId,
 } from './ui/auto-orient';
@@ -77,7 +80,16 @@ export function App() {
   const [partVersion, setPartVersion] = useState<number>(0);
 
   // Auto-orientation state
-  const [activeOrientation, setActiveOrientation] = useState<OrientationId>('original');
+  const [rotation, setRotation] = useState<Quaternion>(identity);
+  const applyFace = useCallback((result: Extract<FaceResult, { mesh: ParsedStlMesh }>) => {
+    setRotation(result.rotation);
+    setActiveOrientation('manual');
+    setMesh(result.mesh);
+    setMetrics(result.metrics);
+    setShowAutoOrientCard(false);
+    setPartVersion((v) => v + 1);
+  }, []);
+  const [activeOrientation, setActiveOrientation] = useState<OrientationId | 'manual'>('original');
   const [autoOrientEval, setAutoOrientEval] = useState<AutoOrientEvaluation | null>(null);
   const [autoOrientSkipped, setAutoOrientSkipped] = useState<boolean>(false);
   const [isEvaluatingOrient, setIsEvaluatingOrient] = useState<boolean>(false);
@@ -128,6 +140,7 @@ export function App() {
     setMesh(result.mesh);
     setMetrics(result.metrics);
     setScaleFactor(1);
+    setRotation(identity);
     setActiveOrientation('original');
     setAutoOrientEval(result.autoOrient);
     setAutoOrientSkipped(result.autoOrientSkippedForSize);
@@ -238,22 +251,33 @@ export function App() {
 
   const handleApplyScaleFactor = useCallback(
     (nextScale: number) => {
-      if (!mesh || !originalMesh) return;
+      if (!mesh || !originalMesh || isLoadingMesh) return;
       const recalculated = analyzeGeometry(mesh, nextScale);
       setScaleFactor(nextScale);
       setMetrics(recalculated);
       setPartVersion((v) => v + 1);
 
-      // Refresh auto-orientation evaluation against the new scale when already computed
-      if (autoOrientEval) {
-        const token = loadTokenRef.current;
-        void runAutoOrientInWorker(originalMesh, nextScale).then((nextEval) => {
-          if (token !== loadTokenRef.current) return;
-          setAutoOrientEval(nextEval);
-        });
+      // A unit correction can change which faces fall within the bed tolerance.
+      if (autoOrientEval || isEvaluatingOrient) {
+        const token = ++loadTokenRef.current;
+        setAutoOrientEval(null);
+        setShowAutoOrientCard(false);
+        setIsEvaluatingOrient(true);
+        void runAutoOrientInWorker(originalMesh, nextScale)
+          .then((nextEval) => {
+            if (token !== loadTokenRef.current) return;
+            setAutoOrientEval(nextEval);
+            setShowAutoOrientCard(nextEval.hasImprovement);
+          })
+          .catch(() => {
+            if (token === loadTokenRef.current) setAutoOrientSkipped(true);
+          })
+          .finally(() => {
+            if (token === loadTokenRef.current) setIsEvaluatingOrient(false);
+          });
       }
     },
-    [autoOrientEval, mesh, originalMesh],
+    [autoOrientEval, isEvaluatingOrient, isLoadingMesh, mesh, originalMesh],
   );
 
   const handleRequestAutoOrient = useCallback(async () => {
@@ -285,6 +309,7 @@ export function App() {
       const recalculated = analyzeGeometry(orientedMesh, scaleFactor);
       setMesh(orientedMesh);
       setMetrics(recalculated);
+      setRotation(orientationQuaternion(orientation));
       setActiveOrientation(orientation);
       setPartVersion((v) => v + 1);
     },
@@ -296,6 +321,7 @@ export function App() {
     const recalculated = analyzeGeometry(originalMesh, scaleFactor);
     setMesh(originalMesh);
     setMetrics(recalculated);
+    setRotation(identity);
     setActiveOrientation('original');
     setPartVersion((v) => v + 1);
   }, [originalMesh, scaleFactor]);
@@ -557,6 +583,10 @@ export function App() {
               mesh={mesh}
               metrics={metrics}
               scaleFactor={scaleFactor}
+              originalMesh={originalMesh}
+              rotation={rotation}
+              onFaceApplied={applyFace}
+              onResetOrientation={handleRestoreOriginalOrientation}
               plates={plates}
               plateIndex={plateIndex}
               onPlateChange={(index) => {

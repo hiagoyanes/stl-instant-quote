@@ -66,6 +66,11 @@ export interface Messages {
     overhangSurcharge: (percent: string, amount: string) => string;
     overhangSurchargeShort: (percent: string, amount: string) => string;
     overhangInfoOnly: (percent: string) => string;
+    layFace: string;
+    selectFace: string;
+    cancelFace: string;
+    faceBusy: string;
+    faceError: string;
     plate: string;
     meshStatus: (edges: number | null) => string;
     inverted: string;
@@ -104,7 +109,7 @@ export interface Messages {
     restoreButton: string;
     appliedStatus: string;
     heavyMeshHint: string;
-    orientationNames: Record<OrientationId, string>;
+    orientationNames: Record<OrientationId | 'manual', string>;
   };
   telemetry: {
     dimensions: string;
@@ -322,6 +327,11 @@ const EN_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} support surcharge`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · below 15% support threshold`,
+    layFace: 'Lay face flat',
+    selectFace: 'Select a face',
+    cancelFace: 'Cancel',
+    faceBusy: 'Preparing model…',
+    faceError: 'Could not align the face. Try again.',
     plate: 'Plate',
     meshStatus: n => n === null ? 'Edge check skipped (>250k triangles)' : n ? `Open mesh · ${n} open edges` : 'Closed mesh',
     inverted: 'Inverted normals',
@@ -367,6 +377,7 @@ const EN_MESSAGES: Messages = {
     heavyMeshHint:
       'Large model (>5 MB or >100k triangles): click Auto-Orient to evaluate on demand.',
     orientationNames: {
+      manual: 'Selected face',
       original: 'Original (-Z on bed)',
       rotX90: 'Rotate +90° X (-Y on bed)',
       rotXNeg90: 'Rotate -90° X (+Y on bed)',
@@ -530,7 +541,7 @@ const EN_MESSAGES: Messages = {
     close: 'Close formula details',
     geometryHeading: '1. Geometry & Overhangs (Z-up)',
     geometryBody:
-      'Signed tetrahedral volume yields exact mesh volume (open meshes fall back to absolute volume). Faces with normal.z < -0.7071 (>45° from vertical) above the build plate (z > minZ + 0.5 mm) count as overhangs.',
+      'We use the absolute signed volume. Open edges can make this estimate unreliable. Faces with normal.z < -0.7071 (>45° from vertical) above the build plate (z > minZ + 0.5 mm) count as overhangs.',
     shellInfillHeading: '2. Shell & Infill Effective Volume',
     shellInfillFormula:
       'shell = min(volume, surfaceArea × wallThickness)\neffective = shell + max(0, volume - shell) × (infill% / 100)',
@@ -616,6 +627,11 @@ const PT_MESSAGES: Messages = {
     overhangSurcharge: (percent, amount) => `${percent}% overhangs · +${amount} de suporte`,
     overhangSurchargeShort: (percent, amount) => `${percent}% overhangs · +${amount}`,
     overhangInfoOnly: (percent) => `${percent}% overhangs · abaixo do limite de 15% para suporte`,
+    layFace: 'Assentar face na mesa',
+    selectFace: 'Selecione uma face',
+    cancelFace: 'Cancelar',
+    faceBusy: 'Preparando modelo…',
+    faceError: 'Falha ao alinhar a face. Tente novamente.',
     plate: 'Placa',
     meshStatus: n => n === null ? 'Arestas não verificadas (>250 mil triângulos)' : n ? `Malha aberta · ${n} arestas abertas` : 'Malha fechada',
     inverted: 'Normais invertidas',
@@ -661,6 +677,7 @@ const PT_MESSAGES: Messages = {
     heavyMeshHint:
       'Malha pesada (>5 MB ou >100k triângulos): clique em Auto-orientar para analisar sob demanda.',
     orientationNames: {
+      manual: 'Face selecionada',
       original: 'Original (-Z na mesa)',
       rotX90: 'Girar +90° X (-Y na mesa)',
       rotXNeg90: 'Girar -90° X (+Y na mesa)',
@@ -825,7 +842,7 @@ const PT_MESSAGES: Messages = {
     close: 'Fechar fórmulas',
     geometryHeading: '1. Geometria & Overhangs (Z-up)',
     geometryBody:
-      'Volume tetraédrico assinado calcula o volume exato (malhas abertas usam volume absoluto). Faces com normal.z < -0,7071 (>45° da vertical) acima da mesa (z > minZ + 0,5 mm) contam como overhangs.',
+      'Usamos o valor absoluto do volume assinado. Arestas abertas podem comprometer a estimativa. Faces com normal.z < -0,7071 (>45° da vertical) acima da mesa (z > minZ + 0,5 mm) contam como overhangs.',
     shellInfillHeading: '2. Volume Efetivo de Casca & Preenchimento',
     shellInfillFormula:
       'casca = min(volume, areaSuperficial × espessuraParede)\nefetivo = casca + max(0, volume - casca) × (infill% / 100)',

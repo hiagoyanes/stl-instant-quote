@@ -78,6 +78,7 @@ describe('quote PDF helper', () => {
       generatedAt: new Date(2026, 11, 6, 10, 15),
     });
 
+    expect(enData.setupCells[3]?.value).toBe('2 units | 1 bed (10/bed)');
     expect(enData.filename).toBe('stl-quote-overhang-arch-2026-12-06.pdf');
     expect(enData.totalLabel).toBe('TOTAL ESTIMATE (2 PARTS)');
     expect(enData.breakdownRows.length).toBeGreaterThanOrEqual(6);
