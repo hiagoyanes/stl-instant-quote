@@ -1,3 +1,4 @@
+import { scaleSuggestions } from '../core/geometry';
 import {
   forwardRef,
   useCallback,
@@ -1456,7 +1457,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
         )}
       </div>
 
-      {/* Suspicious scale alert banner (CA-05: < 5mm or > 1000mm) */}
+      {/* Suspicious scale alert banner (CA-05: < 12mm or > 1000mm) */}
       {(metrics?.scaleWarning !== null && metrics?.scaleWarning !== undefined) || scaleFactor !== 1 ? (
         <div
           role="region"
@@ -1474,24 +1475,16 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {metrics?.scaleWarning === 'too_small' && (
+            {metrics && scaleFactor === 1 && scaleSuggestions(Math.max(...Object.values(metrics.dimensionsMm))).map((factor) => (
               <button
+                key={factor}
                 type="button"
-                onClick={() => onApplyScaleFactor(25.4)}
+                onClick={() => onApplyScaleFactor(factor)}
                 className="min-h-[36px] rounded-[6px] border border-[#B45309]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] hover:bg-[#FEF3C7] font-mono-num cursor-pointer"
               >
-                {messages.viewer.convertInchesToMm}
+                {messages.viewer.conversion(factor)}
               </button>
-            )}
-            {metrics?.scaleWarning === 'too_large' && (
-              <button
-                type="button"
-                onClick={() => onApplyScaleFactor(0.001)}
-                className="min-h-[36px] rounded-[6px] border border-[#B45309]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#B45309] hover:bg-[#FEF3C7] font-mono-num cursor-pointer"
-              >
-                {messages.viewer.convertMetersToMm}
-              </button>
-            )}
+            ))}
             {scaleFactor !== 1 && (
               <button
                 type="button"

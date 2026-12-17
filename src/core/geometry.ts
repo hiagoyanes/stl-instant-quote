@@ -4,7 +4,7 @@ export const BUILD_PLATE_MM = { x: 220, y: 220, z: 250 } as const;
 export const OVERHANG_COS_THRESHOLD = -Math.SQRT1_2; // -0.70710678 (>45° from Z-up vertical)
 export const BED_CONTACT_NORMAL_THRESHOLD = -0.95;
 export const BED_CONTACT_Z_TOLERANCE_MM = 0.5;
-export const SUSPICIOUS_MIN_DIM_MM = 5;
+export const SUSPICIOUS_MIN_DIM_MM = 12;
 export const SUSPICIOUS_MAX_DIM_MM = 1000;
 
 export type ScaleWarning = 'too_small' | 'too_large' | null;
@@ -158,4 +158,13 @@ export function analyzeGeometry(mesh: ParsedStlMesh, scaleFactor = 1): GeometryM
     scaleWarning,
     triangleCount,
   };
+}
+
+export function scaleSuggestions(maxDim: number) {
+  const factors = [];
+  if (maxDim < 1) factors.push(1000);
+  if (maxDim < 5) factors.push(25.4);
+  if (maxDim < SUSPICIOUS_MIN_DIM_MM) factors.push(10);
+  if (maxDim > SUSPICIOUS_MAX_DIM_MM) factors.push(0.001);
+  return factors;
 }

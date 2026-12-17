@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeGeometry } from './geometry';
+import { analyzeGeometry, scaleSuggestions } from './geometry';
 import type { ParsedStlMesh } from './stl-parser';
 
 function makeBoxMesh(
@@ -68,7 +68,7 @@ describe('analyzeGeometry', () => {
     expect(metrics.overhangAreaPercent).toBeCloseTo(0, 5);
     expect(metrics.isOpenMesh).toBe(false);
     expect(metrics.exceedsBuildPlate).toBe(false);
-    expect(metrics.scaleWarning).toBeNull();
+    expect(metrics.scaleWarning).toBe('too_small');
   });
 
   it('flags inverted normals as open mesh while preserving positive volume via Math.abs', () => {
@@ -122,4 +122,12 @@ describe('analyzeGeometry', () => {
     const wide = makeBoxMesh(0, 0, 0, 250, 40, 40);
     expect(analyzeGeometry(wide).exceedsBuildPlate).toBe(true);
   });
+});
+
+it('offers conversions at strict dimension thresholds', () => {
+  expect(scaleSuggestions(0.99)).toEqual([1000, 25.4, 10]);
+  expect(scaleSuggestions(1)).toEqual([25.4, 10]);
+  expect(scaleSuggestions(5)).toEqual([10]);
+  expect(scaleSuggestions(12)).toEqual([]);
+  expect(scaleSuggestions(1001)).toEqual([0.001]);
 });

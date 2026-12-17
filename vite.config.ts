@@ -8,6 +8,32 @@ import {
   type RecommendEnv,
 } from './functions/api/recommend';
 
+function initialBudget(): Plugin {
+  const limit = 265 * 1024;
+  return {
+    name: 'initial-js-budget',
+    apply: 'build',
+    enforce: 'post',
+    async generateBundle(_, bundle) {
+      const visited = new Set<string>();
+      let bytes = 0;
+      async function visit(name: string) {
+        const chunk = bundle[name];
+        if (!chunk || chunk.type !== 'chunk' || visited.has(name)) return;
+        visited.add(name);
+        const gzip = new Blob([chunk.code]).stream().pipeThrough(new CompressionStream('gzip'));
+        bytes += (await new Response(gzip).arrayBuffer()).byteLength;
+        for (const dep of chunk.imports) await visit(dep);
+      }
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk' && chunk.isEntry) await visit(chunk.fileName);
+      }
+      console.log('Initial JS gzip', bytes, '/', limit, 'bytes');
+      if (bytes > limit) this.error('Initial JS exceeds gzip budget');
+    },
+  };
+}
+
 function recommendDevProxyPlugin(env: RecommendEnv): Plugin {
   return {
     name: 'stl-instant-quote-recommend-proxy',
@@ -115,7 +141,13 @@ export default defineConfig(({ mode }) => {
   const enablePwaDev = (fileEnv.VITE_PWA_DEV || procEnv.VITE_PWA_DEV) === 'true';
 
   return {
+    build: {
+      rollupOptions: {
+        output: { manualChunks: { three: ['three'] } },
+      },
+    },
     plugins: [
+      initialBudget(),
       react(),
       tailwindcss(),
       recommendDevProxyPlugin(runtimeEnv),
@@ -158,32 +190,6 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,stl}'],
           navigateFallbackDenylist: [/^\/api\//],
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-stylesheets',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-webfonts',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-          ],
         },
         devOptions: {
           enabled: enablePwaDev,

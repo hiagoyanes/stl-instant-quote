@@ -56,7 +56,7 @@
     - `unitPriceCents = Math.round(unitCostCents * (1 + failureRate) * marginFactor)`.
     - `totalPriceCents = Math.max(unitPriceCents * quantity, minOrderPriceCents)` (pedido mínimo aplicado ao pedido total).
   - `RN-04` (**Moeda & Idioma**): Moeda padrão `USD` na abertura, com troca manual para `BRL` na gaveta de calibração (independente do seletor de idioma `EN / PT-BR`, sem conversão cambial implícita).
-  - `RN-05` (**Unidades e Escala**): Assume milímetros (mm). Se `maxDim < 5 mm` ou `maxDim > 1000 mm`, exibe alerta de escala suspeita com ação rápida de conversão (`× 25.4` pol→mm ou `÷ 1000` m→mm).
+  - `RN-05` (**Unidades e Escala**): Assume milímetros (mm). Sugere ×1000 abaixo de 1 mm, ×25,4 abaixo de 5 mm, ×10 abaixo de 12 mm e ÷1000 acima de 1000 mm.
   - `RN-06` (**Disclaimer obrigatório**): Aviso discreto e visível de que a estimativa é paramétrica/aproximada e a recomendação DFM é assistida por IA, não substituindo fatiador final nem engenharia estrutural.
 - **Fluxos de exceção:**
   - **Entrada inválida:** Arquivo não-`.STL`, corrompido, `0` triângulos ou `> 15 MB` é rejeitado client-side antes da renderização com mensagem clara e acionável.

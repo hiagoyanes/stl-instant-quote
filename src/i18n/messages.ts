@@ -70,8 +70,7 @@ export interface Messages {
     exceedsBuildPlateWarning: string;
     scaleTooSmall: string;
     scaleTooLarge: string;
-    convertInchesToMm: string;
-    convertMetersToMm: string;
+    conversion: (factor: number) => string;
     resetScale: string;
     scaleAppliedBadge: (factor: string) => string;
     dismissError: string;
@@ -319,10 +318,10 @@ const EN_MESSAGES: Messages = {
     overhangInfoOnly: (percent) => `${percent}% overhangs · below 15% support threshold`,
     openMeshWarning: 'Open mesh — approximate estimate',
     exceedsBuildPlateWarning: 'Exceeds 220 × 220 × 250 mm build plate',
-    scaleTooSmall: 'Part is smaller than 5 mm — exported in inches?',
-    scaleTooLarge: 'Part exceeds 1000 mm — exported in meters?',
-    convertInchesToMm: '× 25.4 (in → mm)',
-    convertMetersToMm: '÷ 1000 (m → mm)',
+    scaleTooSmall: 'Part is smaller than 12 mm. Check units?',
+    scaleTooLarge: 'Part exceeds 1000 mm. Check units?',
+    conversion: (factor) => factor === 0.001 ? '÷ 1000' :
+      `× ${factor} (${factor === 10 ? 'cm' : factor === 1000 ? 'm' : 'in'} → mm)`,
     resetScale: 'Reset 1×',
     scaleAppliedBadge: (factor) => `Scale ${factor}`,
     dismissError: 'Dismiss',
@@ -607,10 +606,10 @@ const PT_MESSAGES: Messages = {
     overhangInfoOnly: (percent) => `${percent}% overhangs · abaixo do limite de 15% para suporte`,
     openMeshWarning: 'Malha aberta — estimativa aproximada',
     exceedsBuildPlateWarning: 'Excede a mesa de 220 × 220 × 250 mm',
-    scaleTooSmall: 'Peça menor que 5 mm — exportada em polegadas?',
-    scaleTooLarge: 'Peça maior que 1000 mm — exportada em metros?',
-    convertInchesToMm: '× 25,4 (pol → mm)',
-    convertMetersToMm: '÷ 1000 (m → mm)',
+    scaleTooSmall: 'Peça menor que 12 mm. Conferir escala?',
+    scaleTooLarge: 'Peça maior que 1000 mm. Conferir escala?',
+    conversion: (factor) => factor === 0.001 ? '÷ 1000' :
+      `× ${factor} (${factor === 10 ? 'cm' : factor === 1000 ? 'm' : 'pol'} → mm)`,
     resetScale: 'Voltar 1×',
     scaleAppliedBadge: (factor) => `Escala ${factor}`,
     dismissError: 'Fechar',
