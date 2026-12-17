@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, Camera, Check, Loader2, Sparkles, WifiOff } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Loader2, ScanLine, WifiOff } from 'lucide-react';
 import type { GeometryMetrics } from '../core/geometry';
 import {
   RecommendRequestSchema,
@@ -255,12 +255,12 @@ export function DfmAdvisor({
       className="rounded-[8px] border border-[#E2E8F0] bg-white p-4 sm:p-5"
     >
       {/* Header */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span
           className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]"
           aria-hidden="true"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <ScanLine className="h-3.5 w-3.5" />
         </span>
         <h2 className="text-base font-bold tracking-tight text-[#0F172A]">
           {messages.advisor.title}

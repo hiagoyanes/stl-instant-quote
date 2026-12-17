@@ -285,9 +285,9 @@ const EN_MESSAGES: Messages = {
     'slender-wrench': 'Slender Wrench',
   },
   header: {
-    uploadDesktop: 'Upload .STL / .3MF',
+    uploadDesktop: 'Open STL or 3MF',
     uploadMobile: 'STL / 3MF',
-    calibrateCosts: 'Calibrate Costs',
+    calibrateCosts: 'Cost settings',
     howWeCalculate: 'How we calculate',
     languageToggleAria: 'Switch language between English and Portuguese',
     installApp: 'Install App',
@@ -378,7 +378,7 @@ const EN_MESSAGES: Messages = {
     buildPlate: 'Build plate',
   },
   quote: {
-    title: 'Parametric Quote',
+    title: 'Print estimate',
     currentEstimate: 'CURRENT ESTIMATE',
     mobileEstimateTag: (currency) => `${currency} · ESTIMATE`,
     totalForParts: (qty) => (qty === 1 ? 'Total for 1 part' : `Total for ${qty} parts`),
@@ -388,7 +388,7 @@ const EN_MESSAGES: Messages = {
     infill: 'Infill',
     appliedAiInfillLabel: 'APPLIED VALUE',
     appliedAiInfillChip: (infill) => `${infill}% (AI)`,
-    layerHeight: 'Layer Height',
+    layerHeight: 'Layer height',
     quantity: 'Quantity',
     decreaseQty: 'Decrease quantity',
     increaseQty: 'Increase quantity',
@@ -493,7 +493,7 @@ const EN_MESSAGES: Messages = {
     snapshotCaption: 'Clean isometric viewport capture (Z-Slice and dimension overlays disabled)',
   },
   calibration: {
-    title: 'Calibrate Costs',
+    title: 'Cost settings',
     subtitle: 'Adjust local shop rates. Saved in your browser and exportable as pricing.config.json.',
     close: 'Close calibration drawer',
     currencySection: 'Display Currency',
@@ -573,9 +573,9 @@ const PT_MESSAGES: Messages = {
     'slender-wrench': 'Chave Esbelta',
   },
   header: {
-    uploadDesktop: 'Enviar .STL / .3MF',
+    uploadDesktop: 'Abrir STL ou 3MF',
     uploadMobile: 'STL / 3MF',
-    calibrateCosts: 'Calibrar Custos',
+    calibrateCosts: 'Configurar custos',
     howWeCalculate: 'Como calculamos',
     languageToggleAria: 'Alternar idioma entre Inglês e Português',
     installApp: 'Instalar App',
@@ -666,7 +666,7 @@ const PT_MESSAGES: Messages = {
     buildPlate: 'Mesa padrão',
   },
   quote: {
-    title: 'Orçamento Paramétrico',
+    title: 'Orçamento',
     currentEstimate: 'ESTIMATIVA ATUAL',
     mobileEstimateTag: (currency) => `${currency} · ESTIMATIVA`,
     totalForParts: (qty) => (qty === 1 ? 'Total para 1 peça' : `Total para ${qty} peças`),
@@ -782,7 +782,7 @@ const PT_MESSAGES: Messages = {
     snapshotCaption: 'Captura isométrica limpa do viewport (Corte Z e cotas ocultos)',
   },
   calibration: {
-    title: 'Calibrar Custos',
+    title: 'Configurar custos',
     subtitle: 'Ajuste suas tarifas locais. Salvo no navegador e exportável como pricing.config.json.',
     close: 'Fechar gaveta de calibração',
     currencySection: 'Moeda de Exibição',
@@ -806,7 +806,7 @@ const PT_MESSAGES: Messages = {
   },
   formulaModal: {
     title: 'Como calculamos',
-    subtitle: 'Modelo paramétrico determinístico em src/core/ — centavos inteiros, zero precificação na IA.',
+    subtitle: 'O orçamento usa as medidas da peça e os custos que você configurou.',
     close: 'Fechar fórmulas',
     geometryHeading: '1. Geometria & Overhangs (Z-up)',
     geometryBody:

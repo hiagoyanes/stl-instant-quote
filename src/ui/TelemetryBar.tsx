@@ -25,7 +25,7 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
       className="rounded-[8px] border border-[#E2E8F0] bg-white px-4 py-3.5"
     >
       {/* Desktop 6-column telemetry strip (Dimensions spans 2 cols to avoid truncation) */}
-      <dl className="hidden lg:grid lg:grid-cols-6 gap-3">
+      <dl className="hidden xl:grid xl:grid-cols-6 gap-3">
         <div className="min-w-0 lg:col-span-2">
           <dt className="text-xs text-[#475569]">{messages.telemetry.dimensions}</dt>
           <dd className="mt-1 text-sm font-semibold text-[#0F172A] font-mono-num">
@@ -57,7 +57,7 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
       </dl>
 
       {/* Mobile 3x2 telemetry grid matching V2 mobile reference */}
-      <dl className="grid grid-cols-3 gap-x-3 gap-y-3 lg:hidden">
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-3 xl:hidden">
         <div className="min-w-0">
           <dt className="text-[11px] text-[#475569]">{messages.telemetry.dimensionsShort}</dt>
           <dd className="mt-0.5 text-[11px] sm:text-sm font-semibold text-[#0F172A] font-mono-num">
@@ -94,7 +94,7 @@ export function TelemetryBar({ metrics, messages }: TelemetryBarProps) {
         </div>
         <div className="min-w-0">
           <dt className="text-[11px] text-[#475569]">{messages.telemetry.buildPlate}</dt>
-          <dd className="mt-0.5 truncate text-xs sm:text-sm font-semibold text-[#0F172A] font-mono-num">
+          <dd className="mt-0.5 text-xs sm:text-sm font-semibold text-[#0F172A] font-mono-num">
             {BUILD_PLATE_MM.x} × {BUILD_PLATE_MM.y} mm
           </dd>
         </div>

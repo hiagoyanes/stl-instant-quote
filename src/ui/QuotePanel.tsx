@@ -65,18 +65,14 @@ export function QuotePanel({
 
   return (
     <section
+      id="estimate"
       aria-label={messages.quote.title}
-      className="rounded-[8px] border border-[#E2E8F0] bg-white p-4 sm:p-5"
+      className="quote-panel rounded-[8px] border border-[#E2E8F0] bg-white p-4 sm:p-5"
     >
       {/* Header */}
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold tracking-tight text-[#0F172A]">{messages.quote.title}</h2>
-        <span className="hidden lg:inline text-[11px] font-medium tracking-wider text-[#475569] font-mono-num">
-          {messages.quote.currentEstimate}
-        </span>
-        <span className="lg:hidden text-[11px] font-medium tracking-wider text-[#475569] font-mono-num">
-          {messages.quote.mobileEstimateTag(currency)}
-        </span>
+        <span className="text-sm font-semibold text-(--text-muted)">{currency}</span>
       </div>
 
       {/* Hero active quote summary box */}
@@ -96,9 +92,6 @@ export function QuotePanel({
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="font-mono-num text-[28px] font-semibold leading-none tracking-tight sm:text-[32px]">
                 {totalFormatted}
-              </span>
-              <span className="quote-summary-label font-mono-num hidden text-sm font-medium sm:inline">
-                {currency}
               </span>
             </div>
           </div>
@@ -121,16 +114,16 @@ export function QuotePanel({
       </div>
 
       {/* Controls */}
-      <div className="mt-4 space-y-3.5">
+      <div className="quote-fields mt-5 space-y-4">
         {/* Material */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <span className="sm:w-20 shrink-0 text-xs font-medium text-[#475569]">
+        <div className="flex flex-col gap-2">
+          <span className="shrink-0 text-xs font-medium text-[#475569]">
             {messages.quote.material}
           </span>
           <div
             role="radiogroup"
             aria-label={messages.quote.material}
-            className="grid flex-1 grid-cols-3 sm:grid-cols-5 gap-1.5"
+            className="grid flex-1 grid-cols-5 gap-1.5"
           >
             {MATERIAL_IDS.map((mat) => {
               const active = params.material === mat;
@@ -141,7 +134,7 @@ export function QuotePanel({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setMaterial(mat)}
-                  className={`min-h-[44px] sm:min-h-[34px] rounded-[6px] border px-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-10 rounded-[6px] border px-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
                       : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
@@ -155,8 +148,8 @@ export function QuotePanel({
         </div>
 
         {/* Infill */}
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-          <span className="sm:w-20 sm:pt-2 shrink-0 text-xs font-medium text-[#475569]">
+        <div className="flex flex-col gap-2">
+          <span className="shrink-0 text-xs font-medium text-[#475569]">
             {messages.quote.infill}
           </span>
           <div className="flex-1 space-y-2">
@@ -174,7 +167,7 @@ export function QuotePanel({
                     role="radio"
                     aria-checked={active}
                     onClick={() => setInfill(preset)}
-                    className={`min-h-[44px] sm:min-h-[34px] rounded-[6px] border px-1.5 text-xs font-medium transition-colors font-mono-num whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-10 rounded-[6px] border px-1.5 text-xs font-medium transition-colors font-mono-num whitespace-nowrap cursor-pointer ${
                       active
                         ? 'border-[#EA580C] bg-[#FFF7ED] font-semibold text-[#C2410C]'
                         : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
@@ -200,16 +193,16 @@ export function QuotePanel({
         </div>
 
         {/* Layer Height + Quantity */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <span className="sm:w-20 shrink-0 text-xs font-medium text-[#475569]">
+        <div className="layer-quantity grid gap-3">
+          <div className="flex flex-col gap-2">
+            <span className="shrink-0 text-xs font-medium text-[#475569]">
               {messages.quote.layerHeight}
             </span>
             <div className="flex items-center gap-1.5">
               <div
                 role="radiogroup"
                 aria-label={messages.quote.layerHeight}
-                className="grid flex-1 grid-cols-4 gap-1.5 sm:flex"
+                className="grid flex-1 grid-cols-4 gap-1.5"
               >
                 {LAYER_HEIGHTS.map((lh) => {
                   const active = params.layerHeightMm === lh;
@@ -220,7 +213,7 @@ export function QuotePanel({
                       role="radio"
                       aria-checked={active}
                       onClick={() => setLayerHeight(lh)}
-                      className={`min-h-[44px] sm:min-h-[34px] rounded-[6px] border px-2 text-xs font-medium transition-colors font-mono-num whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-10 rounded-[6px] border px-2 text-xs font-medium transition-colors font-mono-num whitespace-nowrap cursor-pointer ${
                         active
                           ? 'border-[#EA580C] bg-[#FFF7ED] font-semibold text-[#C2410C]'
                           : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
@@ -235,7 +228,7 @@ export function QuotePanel({
             </div>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2">
+          <div className="flex flex-col gap-2">
             <label htmlFor="quote-quantity-input" className="text-xs font-medium text-[#475569]">
               {messages.quote.quantity}
             </label>
@@ -245,7 +238,7 @@ export function QuotePanel({
                 aria-label={messages.quote.decreaseQty}
                 onClick={() => setQuantity(params.quantity - 1)}
                 disabled={params.quantity <= 1}
-                className="inline-flex h-[44px] w-[44px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                className="inline-flex h-[44px] w-[44px] sm:h-10 sm:w-10 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -255,20 +248,21 @@ export function QuotePanel({
                 min={1}
                 max={999}
                 value={params.quantity}
+                onFocus={(event) => event.currentTarget.select()}
                 onChange={(e) => {
                   const parsed = Number.parseInt(e.target.value, 10);
                   if (Number.isFinite(parsed)) {
                     setQuantity(parsed);
                   }
                 }}
-                className="h-[44px] w-14 sm:h-[34px] sm:w-12 rounded-[6px] border border-[#E2E8F0] bg-white text-center text-xs font-semibold text-[#0F172A] font-mono-num"
+                className="h-[44px] w-14 sm:h-10 sm:w-12 rounded-[6px] border border-[#E2E8F0] bg-white text-center text-xs font-semibold text-[#0F172A] font-mono-num"
               />
               <button
                 type="button"
                 aria-label={messages.quote.increaseQty}
                 onClick={() => setQuantity(params.quantity + 1)}
                 disabled={params.quantity >= 999}
-                className="inline-flex h-[44px] w-[44px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                className="inline-flex h-[44px] w-[44px] sm:h-10 sm:w-10 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

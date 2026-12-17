@@ -73,7 +73,7 @@ interface StlViewerProps {
   messages: Messages;
 }
 
-const BASE_COLOR_RGB: readonly [number, number, number] = [176, 190, 206];
+const BASE_COLOR_RGB: readonly [number, number, number] = [36, 66, 102];
 const OVERHANG_COLOR_RGB: readonly [number, number, number] = [234, 88, 12]; // #EA580C
 
 const _camPosTarget = new THREE.Vector3();
@@ -872,7 +872,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
     handles.borderMaterial.color.setHex(metrics.exceedsBuildPlate ? 0xea580c : 0x94a3b8);
 
     const maxDim = Math.max(dimX, dimY, dimZ, 40);
-    const fitDistance = Math.min(1100, Math.max(125, maxDim * 2.15));
+    const fitDistance = Math.min(1100, Math.max(125, maxDim * (handles.camera.aspect > 1.25 ? 1.78 : 2.15)));
     handles.fitDistance = fitDistance;
     handles.partHeightMm = dimZ;
 
@@ -985,7 +985,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative h-[320px] sm:h-[380px] lg:h-[500px] w-full overflow-hidden rounded-[8px] border bg-[#F1F5F9] transition-colors ${
+        className={`relative h-[320px] sm:h-[380px] lg:h-[420px] xl:h-[460px] w-full overflow-hidden rounded-[8px] border bg-[#F1F5F9] transition-colors ${
           isDragging ? 'border-[#EA580C] ring-2 ring-[#EA580C]/25' : 'border-[#E2E8F0]'
         }`}
       >
@@ -1120,17 +1120,12 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
           </div>
         </div>
 
-        {/* Desktop part title overlay */}
-        <div className="pointer-events-none absolute left-4 top-16 z-10 hidden lg:block max-w-[65%]">
-          <h2 className="truncate text-lg font-bold tracking-tight text-[#0F172A]">{partTitle}</h2>
-          <p className="mt-0.5 text-[11px] font-medium tracking-wider text-[#475569] font-mono-num">
-            {isCustomUpload ? messages.viewer.subtitleCustom : messages.viewer.subtitleSample}
-            {scaleFactor !== 1 ? ` · ${messages.viewer.scaleAppliedBadge(`×${scaleFactor}`)}` : ''}
-            {activeOrientation !== 'original'
-              ? ` · ${messages.viewer.autoOrientAppliedBadge.toUpperCase()}`
-              : ''}
-          </p>
-        </div>
+        {(scaleFactor !== 1 || activeOrientation !== 'original') && (
+          <div className="pointer-events-none absolute left-4 top-16 rounded bg-white px-2 py-1 text-xs font-semibold">
+            {scaleFactor !== 1 && messages.viewer.scaleAppliedBadge(`×${scaleFactor}`)}
+            {activeOrientation !== 'original' && ` ${messages.viewer.autoOrientAppliedBadge}`}
+          </div>
+        )}
 
         {/* Error banner inside viewport */}
         {errorMessage && (
@@ -1213,7 +1208,7 @@ export const StlViewer = forwardRef<StlViewerHandle, StlViewerProps>(function St
       </div>
 
       {/* Desktop CAD Inspection bar — OUTSIDE the canvas to preserve V2.2 breathing room */}
-      <div className="hidden lg:flex flex-wrap items-center justify-between gap-2.5 rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2">
+      <div className="hidden lg:flex flex-wrap items-center justify-center xl:justify-between gap-2.5 rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2">
         {/* Quick Camera Views */}
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-medium text-[#475569]">{messages.viewer.viewsLabel}</span>

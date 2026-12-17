@@ -184,7 +184,7 @@ export function CalibrationDrawer({
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-md flex-col border-l border-[#E2E8F0] bg-white shadow-xl"
+        className="cost-settings flex h-full w-full max-w-lg flex-col border-l border-[#E2E8F0] bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -221,7 +221,7 @@ export function CalibrationDrawer({
             <h3 className="text-xs font-semibold text-[#0F172A]">
               {messages.calibration.currencySection}
             </h3>
-            <p className="mt-0.5 text-[11px] text-[#475569]">{messages.calibration.currencyNote}</p>
+            <p className="mt-0.5 text-xs text-[#475569]">{messages.calibration.currencyNote}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {(['USD', 'BRL'] as const).map((cur) => {
                 const active = draft.currency === cur;
@@ -249,7 +249,7 @@ export function CalibrationDrawer({
               {messages.calibration.machineSection}
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.energyCostPerKwh} ({currencySymbol})
                 <input
                   type="number"
@@ -263,7 +263,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.printerPowerWatts}
                 <input
                   type="number"
@@ -275,7 +275,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.machineDepreciationPerHour} ({currencySymbol})
                 <input
                   type="number"
@@ -289,7 +289,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.minOrderPrice} ({currencySymbol})
                 <input
                   type="number"
@@ -301,7 +301,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.failureRatePercent}
                 <input
                   type="number"
@@ -314,7 +314,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="block text-[11px] font-medium text-[#475569]">
+              <label className="block text-xs font-medium text-[#475569]">
                 {messages.calibration.marginFactor}
                 <input
                   type="number"
@@ -327,7 +327,7 @@ export function CalibrationDrawer({
                 />
               </label>
 
-              <label className="col-span-2 block text-[11px] font-medium text-[#475569]">
+              <label className="col-span-2 block text-xs font-medium text-[#475569]">
                 {messages.calibration.wallThicknessMm}
                 <input
                   type="number"
@@ -353,10 +353,10 @@ export function CalibrationDrawer({
               {MATERIAL_IDS.map((mat) => (
                 <div
                   key={mat}
-                  className="grid grid-cols-[56px_1fr_1fr] items-end gap-2 rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] p-2.5"
+                  className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)] items-end gap-2 rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] p-2.5"
                 >
                   <span className="pb-2 text-xs font-bold text-[#0F172A]">{mat}</span>
-                  <label className="block text-[11px] text-[#475569]">
+                  <label className="block text-xs text-[#475569]">
                     {messages.calibration.costPerKg} ({currencySymbol})
                     <input
                       type="number"
@@ -375,7 +375,7 @@ export function CalibrationDrawer({
                       className="mt-1 w-full rounded-[6px] border border-[#E2E8F0] bg-white px-2 py-1.5 text-xs text-[#0F172A] font-mono-num"
                     />
                   </label>
-                  <label className="block text-[11px] text-[#475569]">
+                  <label className="block text-xs text-[#475569]">
                     {messages.calibration.densityGCm3}
                     <input
                       type="number"

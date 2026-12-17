@@ -6,6 +6,10 @@
 > - **Design System, tokens semânticos, estados assíncronos & WCAG 2.2 AA:** `impeccable` + `eng-02-design-craft`
 > - **UX Copy & textos humanos:** `copywriting` (se comercial) + `humanizer`
 
+## Interface de dezembro de 2026
+
+A marca em `public/favicon.svg` representa o arco da peça de exemplo. O seletor e a importação ficam junto ao modelo. O orçamento começa pelo total e agrupa os parâmetros por linha. No celular o preço fixo leva aos ajustes. Fundo #F2F5F8, grafite #162638 e bordas de campo #8795A5. Esta revisão substitui os layouts anteriores.
+
 ## 1. Direção de Arte & Posicionamento Visual
 - **Tipo de produto / setor:** App web single-screen utilitário de engenharia e impressão 3D (*modern CAD / engineering instrument*), 100% utilizável acima da dobra, com rodapé técnico minimalista (GitHub, licença MIT e "Como calculamos").
 - **Personalidade estética:** Preciso, direto e técnico — inspirado em **Linear**, **Bambu Studio / PrusaSlicer** e **cal.com**.

@@ -8,13 +8,13 @@ Inspect a 3D model and estimate the cost of printing it before opening a slicer.
 
 ![STL Instant Quote with the Overhang Arch sample, highlighted overhangs, and a breakdown of the print estimate](public/og-image.jpg)
 
-[Run locally](#quickstart) · [Engineering decisions](#engineering-decisions) · [How it works](#architecture)
+[**Try the live demo**](https://stl-instant-quote.pages.dev/) · [Run locally](#quickstart) · [Engineering decisions](#engineering-decisions) · [How it works](#architecture)
 
 ## Engineering decisions
 
 | Decision | How it works |
 | --- | --- |
-| **R$ 0 target for fixed hosting costs** | The geometry and quote engines run in the browser. The deployment plan uses Cloudflare Pages and an optional free-tier LLM endpoint, subject to their quotas. |
+| **R$ 0 target for fixed hosting costs** | The geometry and quote engines run in the browser. The public demo runs on Cloudflare Pages with the AI advisor disabled. Self-hosted builds can enable it. |
 | **Local parsing with bounded decompression** | A Web Worker parses binary and ASCII STL files and 3MF archives. The 3MF parser enforces a 64 MiB decompression budget to limit ZIP-bomb risk. See the [STL parser](src/core/stl-parser.ts) and the [3MF parser](src/ui/threemf-parser.ts). |
 | **Deterministic pricing in integer cents** | The pricing engine uses integer cents for monetary terms and applies the minimum to the whole order. The same mesh, settings, and rates produce the same quote. [Pricing engine](src/core/pricing.ts) |
 | **Least Agency for AI** | The optional advisor suggests print settings and DFM warnings. The local engine calculates price, mass, and print time. [Architecture decision](docs/DECISIONS.md#d-005--least-agency-na-ia-via-1-cloudflare-pages-function-com-fetch-nativo-2026-12-06) |
@@ -50,6 +50,8 @@ pnpm dev
 - `pnpm dev` — runs Vite on `http://localhost:5173` (includes a local dev proxy to `/api/recommend`; manual calculator works without any API key).
 - `pnpm dev:cf` — builds and runs `wrangler pages dev dist` to test the production bundle with Cloudflare Pages Functions.
 - `pnpm typecheck && pnpm lint && pnpm test && pnpm build` — runs all quality gates.
+
+For a static demo without an AI provider, run `VITE_STATIC_DEMO=true pnpm build` and publish only `dist/` to Pages.
 
 ## Google AI Studio & Cloudflare Pages Setup ($0 Fixed Cost)
 

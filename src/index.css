@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #F8F9FA;
+  --bg: #F2F5F8;
   --surface: #FFFFFF;
   --canvas: #F1F5F9;
   --border: #E2E8F0;
-  --text: #0F172A;
+  --text: #162638;
   --text-muted: #475569;
   --cta: #C2410C;
   --cta-hover: #9A3412;
@@ -73,4 +73,133 @@ textarea:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.model-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-actions select,
+.workspace-upload {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.model-actions select {
+  flex: 1;
+  min-width: 0;
+  background: white;
+  border: 1px solid #8795a5;
+  text-overflow: ellipsis;
+}
+
+.workspace-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+  transition: background-color 140ms, border-color 140ms, box-shadow 140ms;
+}
+
+button:disabled { cursor: not-allowed; }
+button.bg-white:hover:not(:disabled) { border-color: #8493a5; }
+header button { font-size: 13px; }
+header img { flex-shrink: 0; }
+
+main section {
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #13243708;
+}
+
+.quote-panel h2, [role=dialog] h2 { font-size: 20px; }
+.quote-panel { container-type: inline-size; }
+.quote-summary { padding: 18px; border-radius: 9px; }
+.quote-summary > div { align-items: center; }
+.quote-summary-label, .quote-summary-minimum { font-size: 12px; }
+.quote-summary .font-mono-num {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-fields :is(label, span), .cost-settings h3 {
+  color: #253446;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quote-fields [role=radiogroup] {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  background: #edf1f5;
+  border-radius: 9px;
+}
+
+.quote-fields [role=radio] {
+  background: transparent;
+  color: #34465b;
+  border-color: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  padding-inline: 2px;
+}
+
+.quote-fields [role=radio]:hover { background: #fff; }
+.quote-fields [aria-checked=true] {
+  background: white;
+  border-color: var(--cta);
+  box-shadow: inset 0 0 0 1px var(--cta);
+  color: #a33509;
+  font-weight: 700;
+}
+
+.layer-quantity > div:last-child > div { min-height: 46px; }
+#quote-quantity-input { appearance: textfield; font-size: 15px; }
+#quote-quantity-input::-webkit-inner-spin-button { appearance: none; }
+@container (min-width: 395px) {
+  .layer-quantity { grid-template-columns: 1fr auto; }
+}
+@container (max-width: 394px) {
+  .layer-quantity > div:last-child { flex-direction: row; align-items: center; justify-content: space-between; }
+  .quote-summary > div > div:last-child { width: 100%; justify-content: space-between; }
+}
+.cost-settings label { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.cost-settings input, #quote-quantity-input, main form input {
+  border-color: #8795a5;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.cost-settings input { height: 44px; font-size: 15px; }
+.cost-settings label, [role=dialog] p, [role=dialog] h3 { font-size: 13px; }
+[role=dialog] button:has(.lucide-x) { flex-shrink: 0; }
+[role=dialog] { overflow-wrap: anywhere; }
+main dd { overflow-wrap: anywhere; }
+.model-panel dl > div { display: flex; flex-direction: column; justify-content: space-between; }
+
+@media (max-width: 639px) {
+  header h1 { font-size: 15px; line-height: 1.15; }
+  header img { width: 28px; }
+  header button { font-size: 12px; }
+  .model-actions { gap: 8px; }
+  .model-actions select, .workspace-upload { font-size: 13px; padding-inline: 8px; }
+  .quote-fields [role=radio] { font-size: 12px; }
+  .quote-summary { padding: 14px; }
+  .cost-settings input, main form input { font-size: 16px; }
+  .cost-settings > div { padding-inline: 14px; }
+}
+.quote-panel dl { font-size: 13px; line-height: 1.55; }
+.quote-panel dl dd { font-variant-numeric: tabular-nums; }
+@media (max-width: 1023px) {
+  .quote-panel { scroll-margin-top: 76px; }
+  .model-panel { min-width: 0; }
 }

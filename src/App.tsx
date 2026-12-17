@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowUpRight, Check, Copy, FileText, Loader2, Settings, Upload } from 'lucide-react';
+import { formatCurrency } from './core/pricing';
 import { analyzeGeometry, type GeometryMetrics } from './core/geometry';
 import { DEFAULT_PRICING_CONFIG, type QuoteParams } from './core/pricing';
 import type { LayerHeightMm, MaterialId, PricingConfig, RecommendResponse } from './core/schemas';
@@ -49,21 +50,6 @@ const DEFAULT_QUOTE_PARAMS: QuoteParams = {
   layerHeightMm: 0.2,
   quantity: 1,
 };
-
-function BrandLogoMark() {
-  return (
-    <svg viewBox="0 0 28 28" className="h-6 w-6 shrink-0" aria-hidden="true">
-      {/* Layered isometric FDM cube mark (graphite + filament orange) */}
-      <polygon points="14,2.5 24.5,8.5 14,14.5 3.5,8.5" fill="#EA580C" />
-      <polygon points="3.5,8.5 14,14.5 14,25.5 3.5,19.5" fill="#1E293B" />
-      <polygon points="24.5,8.5 14,14.5 14,25.5 24.5,19.5" fill="#0F172A" />
-      <line x1="3.5" y1="12.2" x2="14" y2="18.2" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.6" />
-      <line x1="3.5" y1="15.8" x2="14" y2="21.8" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.6" />
-      <line x1="24.5" y1="12.2" x2="14" y2="18.2" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.4" />
-      <line x1="24.5" y1="15.8" x2="14" y2="21.8" stroke="#FFFFFF" strokeWidth="0.9" opacity="0.4" />
-    </svg>
-  );
-}
 
 export function App() {
   const isOnline = useOnlineStatus();
@@ -450,7 +436,7 @@ export function App() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-(--bg) text-(--text)">
       {/* Hidden STL / 3MF file input */}
       <input
         ref={fileInputRef}
@@ -466,69 +452,15 @@ export function App() {
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 h-14 sm:h-16">
           {/* Brand + static offline badge when disconnected */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <BrandLogoMark />
-            <div className="min-w-0">
-              <h1 className="text-xs font-bold leading-tight tracking-tight text-(--text) min-[360px]:truncate sm:text-base">
-                {messages.appName}
-              </h1>
-              <p className="hidden text-xs leading-tight text-(--text-muted) sm:block lg:hidden xl:block">
-                {messages.appDescription}
-              </p>
-            </div>
+            <img src="/favicon.svg" width="36" height="36" alt="" />
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">{messages.appName}</h1>
             <OfflineIndicator isOffline={isOffline} messages={messages} />
-          </div>
-
-          {/* Desktop center sample switcher + Upload */}
-          <div className="hidden lg:flex items-center gap-2">
-            <div
-              role="group"
-              aria-label="Sample 3D models"
-              className="flex items-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-[#F8F9FA] p-1"
-            >
-              {BUILTIN_SAMPLES.map((sample) => {
-                const active = activeSampleId === sample.id;
-                return (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    onClick={() => void loadSample(sample)}
-                    aria-pressed={active}
-                    className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      active
-                        ? 'border border-[#FED7AA] bg-[#FFF7ED] font-semibold text-[#C2410C]'
-                        : 'border border-transparent text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    {messages.samples[sample.id]}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="workspace-upload inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors"
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{messages.header.uploadDesktop}</span>
-            </button>
           </div>
 
           {/* Right utility controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* In-app PWA install prompt button (hidden if already installed / unsupported) */}
             <PwaInstallButton messages={messages} />
-
-            {/* Mobile upload button */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="workspace-upload inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors sm:px-3 lg:hidden"
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{messages.header.uploadMobile}</span>
-            </button>
 
             {/* EN / PT-BR toggle */}
             <button
@@ -573,39 +505,31 @@ export function App() {
         </div>
       </header>
 
-      {/* Mobile horizontal sample switcher */}
-      <div className="lg:hidden border-b border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5">
-        <div
-          role="group"
-          aria-label="Sample 3D models"
-          className="flex items-center gap-2 overflow-x-auto pb-0.5"
-        >
-          {BUILTIN_SAMPLES.map((sample) => {
-            const active = activeSampleId === sample.id;
-            return (
-              <button
-                key={sample.id}
-                type="button"
-                onClick={() => void loadSample(sample)}
-                aria-pressed={active}
-                className={`min-h-[44px] rounded-[6px] border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
-                    : 'border-[#E2E8F0] bg-white text-[#0F172A]'
-                }`}
-              >
-                {messages.samples[sample.id]}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Main split workspace */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 lg:px-6 py-4">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)] gap-4 lg:gap-5 items-start">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 lg:px-6 py-4 lg:py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(440px,1fr)] gap-4 lg:gap-5 items-start">
           {/* Left column (~58%): 3D Viewport + CAD Inspection Bar + Telemetry */}
-          <div className="flex flex-col gap-3 min-w-0">
+          <div className="model-panel flex flex-col gap-3 min-w-0">
+            <div className="model-actions">
+              <select
+                aria-label={locale === 'pt' ? 'Modelo de exemplo' : 'Sample model'}
+                value={activeSampleId ?? ''}
+                onChange={(event) => {
+                  const sample = BUILTIN_SAMPLES.find(({ id }) => id === event.target.value);
+                  if (sample) void loadSample(sample);
+                }}
+              >
+                {!activeSampleId && <option value="" disabled>{partTitle}</option>}
+                {BUILTIN_SAMPLES.map(({ id }) => (
+                  <option key={id} value={id}>{messages.samples[id]}</option>
+                ))}
+              </select>
+              <button type="button" className="workspace-upload" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={16} aria-hidden="true" />
+                <span className="hidden sm:inline">{messages.header.uploadDesktop}</span>
+                <span className="sm:hidden">{messages.header.uploadMobile}</span>
+              </button>
+            </div>
             <StlViewer
               ref={viewerRef}
               mesh={mesh}
@@ -632,10 +556,6 @@ export function App() {
               messages={messages}
             />
             <TelemetryBar metrics={metrics} messages={messages} />
-          </div>
-
-          {/* Right column (~42%): Auto-Orientation Card (outside canvas) + Quote + AI DFM Advisor */}
-          <div className="flex flex-col gap-4 min-w-0">
             {showAutoOrientCard && (
               <AutoOrientCard
                 evaluation={autoOrientEval}
@@ -651,6 +571,10 @@ export function App() {
               />
             )}
 
+          </div>
+
+          {/* Quote and optional recommendations */}
+          <div className="flex flex-col gap-4 min-w-0">
             <QuotePanel
               params={quoteParams}
               display={displayBreakdown}
@@ -664,18 +588,20 @@ export function App() {
               messages={messages}
             />
 
-            <DfmAdvisor
-              metrics={metrics}
-              locale={locale}
-              partKey={`${activeSampleId ?? customFileName ?? 'none'}-${partVersion}`}
-              isCustomUpload={customFileName !== null}
-              isOffline={isOffline}
-              webglAvailable={webglAvailable}
-              onCaptureSnapshot={handleCaptureVisualDfmSnapshot}
-              onApplyRecommendation={handleApplyRecommendation}
-              onRecommendationChange={setLatestRecommendation}
-              messages={messages}
-            />
+            {import.meta.env.VITE_STATIC_DEMO !== 'true' && (
+              <DfmAdvisor
+                metrics={metrics}
+                locale={locale}
+                partKey={`${activeSampleId ?? customFileName ?? 'none'}-${partVersion}`}
+                isCustomUpload={customFileName !== null}
+                isOffline={isOffline}
+                webglAvailable={webglAvailable}
+                onCaptureSnapshot={handleCaptureVisualDfmSnapshot}
+                onApplyRecommendation={handleApplyRecommendation}
+                onRecommendationChange={setLatestRecommendation}
+                messages={messages}
+              />
+            )}
           </div>
         </div>
       </main>
@@ -715,24 +641,32 @@ export function App() {
         </div>
       </footer>
 
-      {/* Mobile sticky bottom bar: strictly 2 buttons (Copy Summary + PDF) for >=44x44px at 320px */}
+      {/* Mobile total links directly to the print settings. */}
       <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white px-3 py-2.5 shadow-sm">
         <div className="flex items-center gap-2">
+          <a href="#estimate" className="min-w-0 flex-1 text-xs text-(--text-muted)">
+            {messages.quote.title}
+            <strong className="block break-all text-base text-(--text)" aria-live="polite">
+              {displayBreakdown
+                ? formatCurrency(displayBreakdown.actual.totalPriceCents, pricingConfig.currency)
+                : '—'}
+            </strong>
+          </a>
           <button
             type="button"
             onClick={() => void handleCopySummary()}
             disabled={!displayBreakdown}
-            className="inline-flex flex-1 min-h-[44px] items-center justify-center gap-2 rounded-[6px] bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[6px] bg-[#C2410C] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:opacity-50 whitespace-nowrap cursor-pointer"
           >
             {copyStatus === 'copied' ? (
               <>
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{messages.quote.copiedSummary}</span>
+                <span>{locale === 'pt' ? 'Copiado' : 'Copied'}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{messages.quote.copySummaryShort}</span>
+                <span>{locale === 'pt' ? 'Copiar' : 'Copy'}</span>
               </>
             )}
           </button>
@@ -748,7 +682,7 @@ export function App() {
             ) : pdfStatus === 'exported' ? (
               <>
                 <Check className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
-                <span>{messages.quote.exportedPdf}</span>
+                <span>PDF</span>
               </>
             ) : (
               <>
