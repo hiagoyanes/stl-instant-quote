@@ -15,6 +15,7 @@ interface QuotePanelProps {
   display: DisplayQuoteBreakdown | null;
   onChangeParams: (next: QuoteParams) => void;
   onCopySummary: () => void;
+  onDownloadStl: () => void;
   onExportJson: () => void;
   onExportPdf: () => void;
   copyStatus: 'idle' | 'copied';
@@ -30,6 +31,7 @@ export function QuotePanel({
   display,
   onChangeParams,
   onCopySummary,
+  onDownloadStl,
   onExportJson,
   onExportPdf,
   copyStatus,
@@ -427,6 +429,11 @@ export function QuotePanel({
           )}
         </button>
       </div>
+      <button type="button" onClick={onDownloadStl} disabled={!display}
+        className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-semibold text-[#475569] hover:bg-slate-100 disabled:opacity-50 cursor-pointer">
+        <Download className="h-4 w-4" aria-hidden="true" />
+        {messages.quote.downloadStl}
+      </button>
     </section>
   );
 }

@@ -54,3 +54,6 @@ O precache inclui Inter e JetBrains Mono locais. A CSP limita scripts, fontes e 
 
 ## D-010 — Topologia e lotes
 A análise solda vértices em uma grade de 1 µm e limita a contagem a 250 mil triângulos. O contrato do consultor mantém isOpenMesh. O lote estima uma grade de caixas XY com 10 mm entre cópias e giro uniforme de 90°. Não altera preços nem simula encaixe de contornos.
+
+## D-011 — STL binário
+O download usa os vértices da orientação ativa e aplica a escala uma vez. Centraliza XY e apoia a base antes de arredondar para float32. Recalcula normais a partir dos vértices gravados. O STL contém apenas geometria, sem parâmetros do projeto.

@@ -144,6 +144,7 @@ export interface Messages {
     copySummary: string;
     copySummaryShort: string;
     copiedSummary: string;
+    downloadStl: string;
     exportJson: string;
     exportedJson: string;
     exportPdf: string;
@@ -409,6 +410,7 @@ const EN_MESSAGES: Messages = {
     copySummary: 'Copy Quote Summary',
     copySummaryShort: 'Copy Summary',
     copiedSummary: 'Summary Copied',
+    downloadStl: 'Download STL',
     exportJson: 'Export JSON',
     exportedJson: 'JSON Exported',
     exportPdf: 'Export PDF',
@@ -699,6 +701,7 @@ const PT_MESSAGES: Messages = {
     copySummary: 'Copiar Resumo do Orçamento',
     copySummaryShort: 'Copiar Resumo',
     copiedSummary: 'Resumo Copiado',
+    downloadStl: 'Baixar STL',
     exportJson: 'Exportar JSON',
     exportedJson: 'JSON Exportado',
     exportPdf: 'Exportar PDF',

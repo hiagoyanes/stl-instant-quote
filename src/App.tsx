@@ -1,3 +1,4 @@
+import { encodeBinaryStl } from './core/stl-export';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowUpRight, Check, Copy, FileText, Loader2, Settings, Upload } from 'lucide-react';
 import { formatCurrency } from './core/pricing';
@@ -371,6 +372,20 @@ export function App() {
     window.setTimeout(() => setCopyStatus('idle'), 2000);
   }, [displayBreakdown, messages, metrics, partTitle, quoteParams]);
 
+  function handleDownloadStl() {
+    if (!mesh) return;
+    try {
+      const file = new Blob([encodeBinaryStl(mesh.positions, scaleFactor)], { type: 'model/stl' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = `${partTitle.replace(/\.(3mf|stl)$/i, '')}.stl`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      setMeshError(messages.errors.invalidFormat);
+    }
+  }
+
   const handleExportJson = useCallback(() => {
     if (!metrics || !displayBreakdown) return;
     const payload = buildQuoteExportPayload({
@@ -580,6 +595,7 @@ export function App() {
               display={displayBreakdown}
               onChangeParams={setQuoteParams}
               onCopySummary={() => void handleCopySummary()}
+              onDownloadStl={handleDownloadStl}
               onExportJson={handleExportJson}
               onExportPdf={() => void handleExportPdf()}
               copyStatus={copyStatus}
